@@ -1731,9 +1731,14 @@
     .feed {
       position: relative;
       z-index: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+      align-items: start;
+      gap: 14px;
+    }
+    .feed > .panel.empty { grid-column: 1 / -1; }
+    @media (max-width: 880px) {
+      .feed { grid-template-columns: 1fr; }
     }
 
     .post {
@@ -1875,6 +1880,29 @@
       overflow: hidden;
     }
     .post-body.expanded { display: block; }
+    .event-banner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 9px 12px;
+      border: 1px solid rgba(255, 46, 136, .45);
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 46, 136, .16), rgba(255, 122, 47, .12));
+    }
+    .event-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff2e88, #ff7a2f);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .event-date { font-weight: 800; font-size: .92rem; }
+    .event-countdown { margin-left: auto; font-size: .85rem; font-weight: 700; color: var(--accent); }
     .post-gallery {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
