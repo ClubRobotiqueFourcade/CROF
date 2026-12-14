@@ -1733,7 +1733,7 @@
       z-index: 1;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
+      align-items: stretch;
       gap: 14px;
     }
     .feed > .panel.empty { grid-column: 1 / -1; }
@@ -1746,6 +1746,8 @@
       z-index: 1;
       min-width: 0;
       overflow-wrap: break-word;
+      display: flex;
+      flex-direction: column;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -2058,6 +2060,7 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      margin-top: auto;
       padding-top: 10px;
       border-top: 1px solid rgba(192, 132, 252, 0.14);
       font-size: 0.8rem;
