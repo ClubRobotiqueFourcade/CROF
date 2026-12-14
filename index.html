@@ -1512,6 +1512,25 @@
     .foot-actions [hidden] { display: none !important; }
     .tag-btn.tag-delete-selected { background: #991b1b; border-color: #f87171; color: #fff; box-shadow: 0 0 0 2px rgba(248, 113, 113, .2); }
 
+    #btn-pool-delete-mode[aria-pressed="true"] {
+      background: #991b1b;
+      border-color: #f87171;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(248, 113, 113, .2);
+    }
+
+    .tag-btn.pool-delete {
+      border-style: dashed;
+      border-color: #f87171;
+      color: #fca5a5;
+    }
+
+    .tag-btn.pool-delete:hover:not(:disabled) {
+      background: #991b1b;
+      color: #fff;
+      border-color: #f87171;
+    }
+
     .tag-btn.on {
       background: linear-gradient(135deg, #9333ea, #d946ef);
       border-color: transparent;
@@ -2807,7 +2826,9 @@ html[data-theme="blue"] .sidebar {
             <div class="tag-add-row">
               <input id="a-new-tag" type="text" aria-label="Nouveau tag" placeholder="Nouveau tag (ex. robot, tests, blog) — Entrée pour ajouter" />
               <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
+              <button type="button" class="btn btn-sm" id="btn-pool-delete-mode" aria-pressed="false" title="Supprimer un tag de la liste">🗑 Supprimer un tag</button>
             </div>
+            <p class="field-hint" id="a-tag-delete-status" hidden style="margin: 6px 0 0;"></p>
           </div>
 
           <div class="composer-step">
@@ -3886,6 +3907,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tags: new Set(),
       draftTags: new Set(),
       tagDeletionMode: false,
+      poolDeletionMode: false,
       tagToDelete: null,
       hiddenFilterTags: new Set(),
       customTagPool: new Set(),
@@ -4641,6 +4663,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const isOpen = Boolean(open);
       panel.classList.toggle("open", isOpen);
       if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+      if (!isOpen && state.poolDeletionMode) setPoolDeletionMode(false);
       if (isOpen) {
         setMembersDropdownOpen(false);
         syncProfileUI();
@@ -4906,13 +4929,20 @@ ${isDedicatedBlogView || isDraftPreview
         .map((tag) => {
           const isOn = state.draftTags.has(tag);
           const disabled = !isOn && count >= 5 ? "disabled" : "";
-          return `<button type="button" class="tag-btn ${isOn ? "on" : ""}" data-pick-tag="${esc(tag)}" ${disabled}>#${esc(tag)}</button>`;
+          const deleteClass = state.poolDeletionMode ? " pool-delete" : "";
+          const onClass = state.poolDeletionMode ? "" : (isOn ? "on" : "");
+          const title = state.poolDeletionMode ? `Supprimer #${tag} de la liste` : (isOn ? `Retirer #${tag} de l'annonce` : `Affecter #${tag} a l'annonce`);
+          return `<button type="button" class="tag-btn${deleteClass} ${onClass}" data-pick-tag="${esc(tag)}" title="${esc(title)}" ${disabled}>#${esc(tag)}</button>`;
         })
         .join("");
 
       poolEl.querySelectorAll("[data-pick-tag]").forEach((btn) => {
         btn.onclick = () => {
           const tag = btn.dataset.pickTag;
+          if (state.poolDeletionMode) {
+            removeTagFromPool(tag);
+            return;
+          }
           if (state.draftTags.has(tag)) {
             state.draftTags.delete(tag);
           } else if (state.draftTags.size < 5) {
@@ -4922,6 +4952,32 @@ ${isDedicatedBlogView || isDraftPreview
           renderActuPreview();
         };
       });
+    }
+
+    function removeTagFromPool(tag) {
+      const clean = String(tag || "").trim();
+      if (!clean) return;
+      if (!window.confirm(`Supprimer #${clean} de la liste des tags ? Les annonces deja publiees ne seront pas modifiees.`)) return;
+      state.customTagPool.delete(clean);
+      try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
+      state.draftTags.delete(clean);
+      renderDraftTagPicker();
+      renderTagsBar();
+      renderActuPreview();
+    }
+
+    function setPoolDeletionMode(on) {
+      state.poolDeletionMode = Boolean(on);
+      const btn = document.getElementById("btn-pool-delete-mode");
+      const status = document.getElementById("a-tag-delete-status");
+      if (btn) btn.setAttribute("aria-pressed", String(state.poolDeletionMode));
+      if (status) {
+        status.hidden = !state.poolDeletionMode;
+        status.textContent = state.poolDeletionMode
+          ? "Mode suppression : clique sur un tag pour le retirer de la liste."
+          : "";
+      }
+      renderDraftTagPicker();
     }
 
     function readActuDraft() {
@@ -6175,6 +6231,10 @@ ${isDedicatedBlogView || isDraftPreview
           addCustomTag();
         }
       });
+
+      document.getElementById("btn-pool-delete-mode").onclick = () => {
+        setPoolDeletionMode(!state.poolDeletionMode);
+      };
 
       const helpPanel = document.getElementById("annonce-help-panel");
       const appShell = document.querySelector(".app-shell");
