@@ -4081,6 +4081,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return Boolean(membre && profile && membre === profile);
     };
 
+    let startEditPostRef = null;
+
     function formatFileSize(bytes) {
       if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
       if (bytes < 1024) return `${bytes} o`;
@@ -5697,7 +5699,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       container.querySelectorAll(".btn-edit-post").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          startEditPost(btn.dataset.id);
+          if (startEditPostRef) startEditPostRef(btn.dataset.id);
         };
       });
 
@@ -6502,6 +6504,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         setCreateAnnonceOpen(true);
         document.getElementById("a-titre").focus();
       };
+      startEditPostRef = startEditPost;
 
       document.getElementById("btn-cancel-edit").onclick = () => {
         state.editingPostId = null;
