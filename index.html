@@ -1879,6 +1879,25 @@
       font-size: 0.95rem;
       color: #f1f5f9;
     }
+    .post-body.clamped {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 6;
+      overflow: hidden;
+    }
+    .post-body.expanded { display: block; }
+    .btn-text-toggle {
+      display: inline-block;
+      margin: -6px 0 10px;
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: .85rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .btn-text-toggle:hover { text-decoration: underline; }
 
     .infos-box {
       margin: 0 0 12px;
@@ -4909,7 +4928,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ${photoHTML}
           ${p.titre ? `<h2 class="${titleClass}">${esc(p.titre)}</h2>` : ""}
 ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-          ${p.texte ? `<p class="post-body">${esc(p.texte)}</p>` : ""}
+          ${p.texte ? `<p class="post-body clamped">${esc(p.texte)}</p><button type="button" class="btn-text-toggle" data-text-toggle="${esc(p.id)}" hidden>Tout afficher &darr;</button>` : ""}
           ${infosHTML}
           ${tagsHTML}
           <div class="post-bot">
@@ -5633,6 +5652,22 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           e.stopPropagation();
           if (startEditPostRef) startEditPostRef(btn.dataset.id);
         };
+      });
+
+      container.querySelectorAll(".post-body.clamped").forEach((body) => {
+        const toggle = body.nextElementSibling && body.nextElementSibling.matches(".btn-text-toggle") ? body.nextElementSibling : null;
+        if (!toggle) return;
+        if (body.scrollHeight > body.clientHeight + 4) {
+          toggle.hidden = false;
+          toggle.onclick = (e) => {
+            e.stopPropagation();
+            const isExpanded = body.classList.toggle("expanded");
+            body.classList.toggle("clamped", !isExpanded);
+            toggle.innerHTML = isExpanded ? "R&eacute;duire &uarr;" : "Tout afficher &darr;";
+          };
+        } else {
+          body.classList.remove("clamped");
+        }
       });
 
       container.querySelectorAll(".info-membre").forEach((inp) => {
