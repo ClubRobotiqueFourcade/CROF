@@ -2898,6 +2898,7 @@ html[data-theme="blue"] .sidebar {
             <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
           </div>
           <div class="composer-actions-right">
+            <button type="button" class="btn btn-sm" id="btn-cancel-edit" hidden>Annuler la modification</button>
             <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
           </div>
         </div>
@@ -2934,6 +2935,10 @@ html[data-theme="blue"] .sidebar {
               <option value="any">Au moins un tag</option>
               <option value="all">Tous les tags sélectionnés</option>
             </select>
+          </div>
+          <div>
+            <label for="f-search">Rechercher</label>
+            <input id="f-search" type="search" placeholder="Un mot, un titre, un membre…" autocomplete="off" />
           </div>
         </div>
 
@@ -3972,6 +3977,7 @@ document.addEventListener("DOMContentLoaded", () => {
       members: new Set(),
       membersDropdownOpen: false,
       mode: "any",
+      search: "",
       tags: new Set(),
       draftTags: new Set(),
       tagDeletionMode: false,
@@ -3982,6 +3988,7 @@ document.addEventListener("DOMContentLoaded", () => {
       deletedTags: new Set(),
       openInfoForms: new Set(),
       highlightedPostId: null,
+      editingPostId: null,
       draftCoverFile: null,
       draftAttachmentFile: null,
       autoSpellEnabled: true,
@@ -4870,6 +4877,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="file-slot">${fileSlotHTML}</span>
             ${blogActionBtn}
             ${canEditPosts ? `<button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>` : ""}
+            ${canEditPosts ? `<button type="button" class="btn btn-sm btn-edit-post" data-id="${esc(p.id)}" title="Modifier cette annonce">✏️ Modifier</button>` : ""}
           </div>
         `
         : `
@@ -5640,6 +5648,13 @@ ${isDedicatedBlogView || isDraftPreview
         };
       });
 
+      container.querySelectorAll(".btn-edit-post").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          startEditPost(btn.dataset.id);
+        };
+      });
+
       container.querySelectorAll(".info-membre").forEach((inp) => {
         inp.addEventListener("input", () => {
           inp.dataset.synced = "1";
@@ -5946,6 +5961,8 @@ ${isDedicatedBlogView || isDraftPreview
       } catch (_) {}
     }
 
+    const normalizeSearch = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
     function renderFeed() {
       sortPostsNewestFirst(POSTS);
       syncProfileUI();
@@ -5954,11 +5971,23 @@ ${isDedicatedBlogView || isDraftPreview
       const chosenTags = [...state.tags];
       const chosenMembers = [...state.members];
       const today = getLocalToday();
+      const searchQuery = normalizeSearch(state.search);
 
       const list = POSTS.filter((p) => {
         const tags = Array.isArray(p.tags) ? p.tags : [];
         const membre = getMembre(p);
         if (chosenMembers.length && !chosenMembers.includes(membre)) return false;
+        if (searchQuery) {
+          const haystack = normalizeSearch([
+            p.titre,
+            p.sujet,
+            p.texte,
+            membre,
+            ...tags,
+            ...(Array.isArray(p.infos) ? p.infos.map((info) => info?.detail || "") : [])
+          ].join(" "));
+          if (!haystack.includes(searchQuery)) return false;
+        }
         if (chosenTags.length) {
           const matchTags = state.mode === "all"
             ? chosenTags.every((t) => tags.includes(t))
@@ -6376,12 +6405,85 @@ ${isDedicatedBlogView || isDraftPreview
       });
       clearCoverBtn.addEventListener("click", () => { coverInput.value = ""; state.draftCoverFile = null; draftCoverDataUrl = ""; coverLabel.textContent = "Aucune photo sélectionnée"; clearCoverBtn.hidden = true; renderActuPreview(); });
 
+      let editAttachmentKept = false;
       const clearDraftAttachment = () => {
         attachmentInput.value = "";
         state.draftAttachmentFile = null;
         draftAttachmentDataUrl = "";
         attachmentLabel.textContent = "Aucun fichier sélectionné";
         clearAttachmentBtn.hidden = true;
+        if (state.editingPostId) editAttachmentKept = false;
+      };
+
+      const setEditModeUi = (post) => {
+        const publishBtn = document.getElementById("btn-publish-actu");
+        const cancelButton = document.getElementById("btn-cancel-edit");
+        if (state.editingPostId && post) {
+          publishBtn.textContent = "Enregistrer les modifications";
+          cancelButton.hidden = false;
+          fb.className = "create-feedback";
+          fb.textContent = `Modification de « ${post.titre || post.sujet || "annonce"} » : change les champs puis enregistre.`;
+        } else {
+          publishBtn.textContent = "Publier l'annonce";
+          cancelButton.hidden = true;
+        }
+      };
+
+      const clearComposerFields = () => {
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        coverInput.value = "";
+        state.draftCoverFile = null;
+        draftCoverDataUrl = "";
+        coverLabel.textContent = "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = true;
+        clearDraftAttachment();
+        state.draftTags.clear();
+        renderDraftTagPicker();
+        renderActuPreview();
+      };
+
+      const startEditPost = (postId) => {
+        if (!isAdminMembre()) return;
+        const post = POSTS.find((item) => String(item.id) === String(postId));
+        if (!post) return;
+        state.editingPostId = post.id;
+        editAttachmentKept = Boolean(post.fichier && post.fichier.dataUrl);
+        document.getElementById("a-membre").value = post.membre || state.profileName || "";
+        document.getElementById("a-date").value = post.date || getLocalToday();
+        document.getElementById("a-titre").value = post.titre || "";
+        document.getElementById("a-sujet").value = post.sujet || "";
+        state.draftTags = new Set((Array.isArray(post.tags) ? post.tags : []).map((t) => String(t)));
+        state.draftCoverFile = null;
+        draftCoverDataUrl = post.coverImage || "";
+        coverInput.value = "";
+        coverLabel.textContent = post.coverImage ? "Photo actuelle conservée" : "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = true;
+        if (post.fichier && post.fichier.dataUrl) {
+          state.draftAttachmentFile = {
+            name: post.fichier.nom || "fichier",
+            size: post.fichier.taille || 0,
+            type: post.fichier.type || "application/octet-stream"
+          };
+          draftAttachmentDataUrl = post.fichier.dataUrl;
+          attachmentLabel.textContent = post.fichier.nom || "Fichier conservé";
+          clearAttachmentBtn.hidden = false;
+        } else {
+          clearDraftAttachment();
+        }
+        renderDraftTagPicker();
+        renderActuPreview();
+        setEditModeUi(post);
+        setCreateAnnonceOpen(true);
+        document.getElementById("a-titre").focus();
+      };
+
+      document.getElementById("btn-cancel-edit").onclick = () => {
+        state.editingPostId = null;
+        setEditModeUi(null);
+        clearComposerFields();
+        fb.className = "create-feedback";
+        fb.textContent = "";
       };
       attachmentInput.addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
@@ -6421,6 +6523,9 @@ ${isDedicatedBlogView || isDraftPreview
       });
 
       document.getElementById("btn-clear-draft").onclick = async () => {
+        state.editingPostId = null;
+        editAttachmentKept = false;
+        setEditModeUi(null);
         document.getElementById("a-membre").value = state.profileName || "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
@@ -6526,7 +6631,7 @@ ${isDedicatedBlogView || isDraftPreview
           fb.textContent = "Choisis un pseudo valide dans ton profil avant de publier.";
           return;
         }
-        if (!state.profileName || membre.toLowerCase() !== state.profileName.toLowerCase()) {
+        if (!state.editingPostId && (!state.profileName || membre.toLowerCase() !== state.profileName.toLowerCase())) {
           fb.className = "create-feedback err";
           fb.textContent = "Publie l’annonce sous le pseudo enregistré dans ton profil.";
           return;
@@ -6547,6 +6652,74 @@ ${isDedicatedBlogView || isDraftPreview
         if (missing.length) {
           fb.className = "create-feedback err";
           fb.textContent = `Champs requis manquants : ${missing.join(", ")}.`;
+          return;
+        }
+
+        if (state.editingPostId) {
+          const editIndex = POSTS.findIndex((post) => String(post.id) === String(state.editingPostId));
+          if (editIndex < 0) {
+            state.editingPostId = null;
+            setEditModeUi(null);
+            fb.className = "create-feedback err";
+            fb.textContent = "L'annonce à modifier n'existe plus.";
+            return;
+          }
+          const original = POSTS[editIndex];
+          const [, editCover, editAttachmentDataUrl] = await Promise.all([
+            Promise.resolve(original.id),
+            draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile, MAX_COVER_FILE_BYTES) : ""),
+            draftAttachmentDataUrl || (state.draftAttachmentFile ? readFileAsDataUrl(state.draftAttachmentFile) : "")
+          ]);
+          if (!editCover && !original.coverImage) {
+            fb.className = "create-feedback err";
+            fb.textContent = "Impossible de lire la photo. Choisis une autre image.";
+            return;
+          }
+          const updatedPost = {
+            ...original,
+            date,
+            titre: titre || sujet,
+            sujet,
+            membre,
+            tags,
+            coverImage: editCover || original.coverImage,
+            fichier: editAttachmentDataUrl
+              ? {
+                nom: state.draftAttachmentFile.name,
+                taille: state.draftAttachmentFile.size,
+                type: state.draftAttachmentFile.type || "application/octet-stream",
+                dataUrl: editAttachmentDataUrl
+              }
+              : (editAttachmentKept ? original.fichier || "" : "")
+          };
+          POSTS[editIndex] = updatedPost;
+          savePosts(false);
+          fb.className = "create-feedback";
+          fb.textContent = "Modification enregistrée, mise à jour en cours…";
+          const cloudResult = await cloudUpsertPost(updatedPost);
+          state.editingPostId = null;
+          setEditModeUi(null);
+          clearComposerFields();
+          renderFeed();
+          renderBlogPage();
+          renderProfileDeleteSelect();
+          renderSidebarLists();
+          renderTagsBar();
+          if (state.activeMemberPage) renderMemberPage();
+          if (cloudResult.ok) {
+            state.highlightedPostId = updatedPost.id;
+            setCreateAnnonceOpen(false);
+            fb.textContent = "";
+            fb.className = "create-feedback";
+            renderFeed();
+            const target = document.querySelector(`article.post[data-id="${CSS.escape(String(updatedPost.id))}"]`);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+          } else {
+            scheduleCloudPostsSync([updatedPost.id]);
+            fb.className = "create-feedback err";
+            fb.textContent = "Modifications enregistrées sur cet appareil, mais NON partagées : " + cloudResult.message +
+              " Une nouvelle tentative sera faite automatiquement.";
+          }
           return;
         }
 
@@ -6686,6 +6859,16 @@ ${isDedicatedBlogView || isDraftPreview
         renderFeed();
       };
 
+      const searchInput = document.getElementById("f-search");
+      let searchTimer = null;
+      searchInput.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          state.search = searchInput.value.trim();
+          renderFeed();
+        }, 180);
+      });
+
       const deleteTagModeButton = document.getElementById("btn-tag-delete-mode");
       const deleteTagConfirmButton = document.getElementById("btn-tag-delete-confirm");
       const deleteTagStatus = document.getElementById("tag-delete-status");
@@ -6727,6 +6910,8 @@ ${isDedicatedBlogView || isDraftPreview
         state.mode = "any";
         state.highlightedPostId = null;
         state.activeBlogId = null;
+        state.search = "";
+        document.getElementById("f-search").value = "";
         document.getElementById("f-mode").value = "any";
         setMembersDropdownOpen(false);
         renderMembersDropdown();
