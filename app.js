@@ -3817,12 +3817,29 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("btn-annonce-help").setAttribute("aria-expanded", "false");
       };
       document.getElementById("btn-annonce-help").onclick = () => {
+        closeAdminHelp();
         helpPanel.classList.add("open");
         appShell.classList.add("help-page-only");
         document.getElementById("btn-annonce-help").setAttribute("aria-expanded", "true");
         window.scrollTo({ top: 0, behavior: "instant" });
       };
       document.getElementById("btn-close-annonce-help").onclick = closeAnnonceHelp;
+
+      const adminHelpPanel = document.getElementById("admin-help-panel");
+      const closeAdminHelp = () => {
+        if (!adminHelpPanel) return;
+        adminHelpPanel.classList.remove("open");
+        appShell.classList.remove("help-page-only");
+        document.getElementById("btn-admin-help").setAttribute("aria-expanded", "false");
+      };
+      document.getElementById("btn-admin-help").onclick = () => {
+        closeAnnonceHelp();
+        adminHelpPanel.classList.add("open");
+        appShell.classList.add("help-page-only");
+        document.getElementById("btn-admin-help").setAttribute("aria-expanded", "true");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      };
+      document.getElementById("btn-close-admin-help").onclick = closeAdminHelp;
 
       document.getElementById("btn-create-actu").onclick = () => {
         const panel = document.getElementById("create-actu-panel");

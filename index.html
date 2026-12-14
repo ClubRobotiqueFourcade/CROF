@@ -143,6 +143,7 @@
           <button type="button" class="btn" id="btn-settings" aria-expanded="false">⚙ Paramètres</button>
           <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu" aria-expanded="false">+ Nouvelle annonce</button>
           <button type="button" class="btn" id="btn-annonce-help" aria-expanded="false" aria-controls="annonce-help-panel">Comment créer une annonce ?</button>
+          <button type="button" class="btn" id="btn-admin-help" aria-expanded="false" aria-controls="admin-help-panel">Mode d’emploi admin</button>
         </div>
       </div>
 
@@ -159,6 +160,19 @@
           <article class="panel help-step"><h3>7. V&eacute;rifie et publie</h3><p>Relis l&rsquo;aper&ccedil;u en direct, clique sur &laquo; Publier l&rsquo;annonce &raquo; et attends la confirmation.</p></article>
         </div>
         <p class="field-hint annonce-help-note">Les champs avec un ast&eacute;risque (*) sont obligatoires. En cas d&rsquo;&eacute;chec, v&eacute;rifie les champs et la taille des fichiers puis r&eacute;essaie.</p>
+      </section>
+
+      <section class="panel dedicated-page-panel drawer" id="admin-help-panel" aria-label="Mode d’emploi administrateur">
+        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Mode d’emploi</span><h2 class="member-page-title">Administrateur : mode d’emploi</h2><p class="member-page-sub">Se connecter, se d&eacute;connecter, g&eacute;rer les admins et modifier les annonces du club.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-admin-help">&larr; Retour au site</button></div></div>
+        <div class="member-page-cards annonce-help-steps">
+          <article class="panel help-step"><h3>1. Se connecter en admin</h3><p>Dans la colonne de gauche, clique sur le bouton &laquo; 🔒 Administration &raquo;. Tape ton identifiant (par exemple <strong>Bourguet</strong>) et ton mot de passe, puis clique sur &laquo; Connexion admin &raquo;. Quand &laquo; Session active &raquo; s&rsquo;affiche, tu es connect&eacute; en admin.</p></article>
+          <article class="panel help-step"><h3>2. Se d&eacute;connecter</h3><p>Dans le m&ecirc;me panneau, clique sur &laquo; D&eacute;connexion &raquo;. La session se ferme et les boutons r&eacute;serv&eacute;s aux admins disparaissent.</p></article>
+          <article class="panel help-step"><h3>3. Nommer ou retirer un admin</h3><p>Connect&eacute; en admin, ouvre &laquo; G&eacute;rer les admins &raquo; dans le panneau 🔒 Administration. Choisis un membre dans la liste puis clique sur &laquo; Mettre admin &raquo; ou &laquo; Retirer admin &raquo;. Les membres admins sont marqu&eacute;s d&rsquo;une couronne 👑. Le dernier admin restant ne peut jamais &ecirc;tre retir&eacute;.</p></article>
+          <article class="panel help-step"><h3>4. Modifier une annonce (m&ecirc;me celle d&rsquo;un autre)</h3><p>Ouvre l&rsquo;annonce depuis le fil d&rsquo;actualit&eacute;, puis clique sur le bouton &laquo; ✏️ Modifier &raquo; sur la carte&nbsp;: il n&rsquo;est visible que lorsqu&rsquo;on est connect&eacute; en admin. Modifie le titre, le sujet, le texte, les tags ou les photos, puis enregistre&nbsp;: la modification est partag&eacute;e avec tout le club.</p></article>
+          <article class="panel help-step"><h3>5. Supprimer une annonce ou un membre</h3><p>Dans la colonne de gauche, le panneau &laquo; Supprimer une annonce &raquo; permet de supprimer une annonce choisie ou toutes les annonces. &laquo; Supprimer un membre et ses annonces &raquo; efface d&eacute;finitivement le membre s&eacute;lectionn&eacute;.</p></article>
+          <article class="panel help-step"><h3>6. Comment devient-on admin&nbsp;?</h3><p>Un admin existant te nomme avec &laquo; G&eacute;rer les admins &raquo;, &agrave; condition que tu aies d&eacute;j&agrave; un compte (connecte-toi au moins une fois avec ton pseudo sur le site).</p></article>
+        </div>
+        <p class="field-hint annonce-help-note">Toutes les actions de cette page n&eacute;cessitent une session admin active (voir l&rsquo;&eacute;tape 1).</p>
       </section>
 
 
@@ -395,7 +409,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261214-2"></script>
+<script src="app.js?v=20261214-3"></script>
   <div id="photo-lightbox" hidden>
     <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
     <img id="lightbox-img" alt="Photo agrandie de l'annonce" />
