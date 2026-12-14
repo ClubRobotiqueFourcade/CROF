@@ -1506,6 +1506,25 @@ document.addEventListener("DOMContentLoaded", () => {
         return { ok: false, message: "Supabase est indisponible." };
       }
       try {
+        const { data: resolvedName, error } = await supabaseClient.rpc("admin_set_admin", {
+          p_username: usernameNormalized,
+          p_make_admin: makeAdmin
+        });
+        if (!error) {
+          return { ok: true, username: String(resolvedName || usernameNormalized), message: "" };
+        }
+        const missingFunction = error.code === "PGRST202" ||
+          /could not find the function public\.admin_set_admin/i.test(error.message || "");
+        if (!missingFunction) {
+          console.error("Gestion des admins impossible :", error);
+          return { ok: false, message: error.message || "Erreur Supabase." };
+        }
+        console.warn("Fonction admin_set_admin absente : bascule vers la mise à jour directe (exécutez supabase/manage-admins.sql dans Supabase).");
+      } catch (error) {
+        console.error("Gestion des admins impossible :", error);
+        return { ok: false, message: error?.message || "Erreur réseau." };
+      }
+      try {
         const { data: profileRows, error: profileError } = await supabaseClient
           .from("profiles")
           .select("id, username")
@@ -1514,14 +1533,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (profileError) throw profileError;
         const profile = (profileRows || [])[0];
         if (!profile) {
-          return { ok: false, message: "Membre introuvable côté serveur : il doit s’être connecté au moins une fois." };
+          return { ok: false, message: "Membre introuvable côté serveur : exécutez le script supabase/manage-admins.sql dans Supabase." };
         }
         if (makeAdmin) {
           const { error } = await supabaseClient
             .from("site_admins")
             .insert({ auth_user_id: profile.id });
           if (error) {
-            if (error.code === "23505") return { ok: true, message: "" };
+            if (error.code === "23505") return { ok: true, username: usernameNormalized, message: "" };
             throw error;
           }
         } else {
@@ -1531,7 +1550,7 @@ document.addEventListener("DOMContentLoaded", () => {
             .eq("auth_user_id", profile.id);
           if (error) throw error;
         }
-        return { ok: true, message: "" };
+        return { ok: true, username: String(profile.username || usernameNormalized), message: "" };
       } catch (error) {
         console.error("Gestion des admins impossible :", error);
         return { ok: false, message: error?.message || "Erreur réseau." };
@@ -1554,11 +1573,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const result = await cloudSetAdmin(usernameNormalized, makeAdmin);
       adminManageInFlight = false;
       if (result.ok) {
+        const resolvedName = result.username || displayName;
         if (makeAdmin) adminUsernames.add(usernameNormalized);
         else adminUsernames.delete(usernameNormalized);
         renderAdminManageUi(makeAdmin
-          ? `${displayName} est maintenant admin.`
-          : `${displayName} n’est plus admin.`);
+          ? `${resolvedName} est maintenant admin.`
+          : `${resolvedName} n’est plus admin.`);
       } else {
         renderAdminManageUi(result.message || "Action impossible.", "err");
       }
