@@ -1886,6 +1886,23 @@
       overflow: hidden;
     }
     .post-body.expanded { display: block; }
+    .post-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .gallery-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .gallery-thumb:hover { transform: scale(1.03); border-color: rgba(255, 46, 136, .6); }
     .btn-text-toggle {
       display: inline-block;
       margin: -6px 0 10px;
@@ -2902,6 +2919,9 @@ html[data-theme="blue"] .sidebar {
             <label for="a-cover">Photo de présentation *</label><input id="a-cover" type="file" accept="image/*" />
             <div class="file-meta-row"><span class="file-meta-name" id="a-cover-label">Aucune photo sélectionnée</span><button type="button" class="link-clear" id="btn-clear-cover" hidden>Retirer</button></div>
             <span class="field-hint">Photo jusqu’à 3 Mo — compressée automatiquement.</span>
+            <label for="a-gallery" style="margin-top: 8px;">Photos supplémentaires (facultatif — 6 maximum)</label><input id="a-gallery" type="file" accept="image/*" multiple />
+            <div class="file-meta-row"><span class="file-meta-name" id="a-gallery-label">Aucune photo ajoutée</span><button type="button" class="link-clear" id="btn-clear-gallery" hidden>Retirer</button></div>
+            <span class="field-hint">Jusqu’à 6 photos — compressées automatiquement.</span>
           </div>
 
           <div class="composer-step">
@@ -4057,6 +4077,7 @@ document.addEventListener("DOMContentLoaded", () => {
       editingPostId: null,
       draftCoverFile: null,
       draftAttachmentFile: null,
+      draftGalleryPhotos: [],
       autoSpellEnabled: true,
       starsEnabled: true,
     };
@@ -4926,6 +4947,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </span>
           </div>
           ${photoHTML}
+          ${(Array.isArray(p.photos) && p.photos.length) ? `<section class="post-gallery" aria-label="Photos supplémentaires de l'annonce">${p.photos.map((src, i) => `<img class="gallery-thumb" src="${esc(src)}" alt="Photo ${i + 2} de l'annonce" loading="lazy" decoding="async">`).join("")}</section>` : ""}
           ${p.titre ? `<h2 class="${titleClass}">${esc(p.titre)}</h2>` : ""}
 ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           ${p.texte ? `<p class="post-body clamped">${esc(p.texte)}</p><button type="button" class="btn-text-toggle" data-text-toggle="${esc(p.id)}" hidden>Tout afficher &darr;</button>` : ""}
@@ -5053,6 +5075,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         tags,
         texte,
         coverImage: draftCoverDataUrl || "",
+        photos: [...state.draftGalleryPhotos],
         fichier: state.draftAttachmentFile && draftAttachmentDataUrl
           ? {
             nom: state.draftAttachmentFile.name,
@@ -5610,7 +5633,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           if (e.key === "Escape") closePhotoLightbox();
         });
         document.addEventListener("click", (e) => {
-          const img = e.target && e.target.closest ? e.target.closest(".article-thumbnail") : null;
+          const img = e.target && e.target.closest ? e.target.closest(".article-thumbnail, .gallery-thumb") : null;
           if (!img) return;
           const src = img.currentSrc || img.src;
           if (!src || src.startsWith("data:image/gif") || src.startsWith("data:image/svg")) return;
@@ -6374,10 +6397,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       renderDraftTagPicker();
       renderActuPreview();
 
+      const MAX_GALLERY_PHOTOS = 6;
       const coverInput = document.getElementById("a-cover");
       const clearCoverBtn = document.getElementById("btn-clear-cover");
       const coverLabel = document.getElementById("a-cover-label");
       const attachmentInput = document.getElementById("a-attachment");
+      const galleryInput = document.getElementById("a-gallery");
+      const galleryLabel = document.getElementById("a-gallery-label");
+      const clearGalleryBtn = document.getElementById("btn-clear-gallery");
       const clearAttachmentBtn = document.getElementById("btn-clear-attachment");
       const attachmentLabel = document.getElementById("a-attachment-label");
       const fb = document.getElementById("a-feedback");
@@ -6437,11 +6464,55 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
         clearCoverBtn.hidden = true;
+        clearDraftGalleryPhotos();
         clearDraftAttachment();
         state.draftTags.clear();
         renderDraftTagPicker();
         renderActuPreview();
       };
+
+      const clearDraftGalleryPhotos = () => {
+        state.draftGalleryPhotos = [];
+        if (galleryInput) galleryInput.value = "";
+        if (galleryLabel) galleryLabel.textContent = "Aucune photo ajoutée";
+        if (clearGalleryBtn) clearGalleryBtn.hidden = true;
+      };
+
+      const updateGalleryLabel = () => {
+        const count = state.draftGalleryPhotos.length;
+        if (galleryLabel) galleryLabel.textContent = count ? `${count} photo(s) ajoutée(s)` : "Aucune photo ajoutée";
+        if (clearGalleryBtn) clearGalleryBtn.hidden = !count;
+      };
+
+      if (galleryInput) {
+        galleryInput.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) { renderActuPreview(); return; }
+          const room = MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length;
+          const picked = files.slice(0, Math.max(0, room));
+          let skipped = files.length - picked.length;
+          for (const file of picked) {
+            if (!file.type.startsWith("image/") || file.size > MAX_COVER_FILE_BYTES) { skipped += 1; continue; }
+            const dataUrl = await compressImageFile(file, 1280, 0.8);
+            if (dataUrl) state.draftGalleryPhotos.push(dataUrl);
+            else skipped += 1;
+          }
+          galleryInput.value = "";
+          updateGalleryLabel();
+          if (skipped) {
+            fb.className = "create-feedback err";
+            fb.textContent = `${skipped} photo(s) ignorée(s) : format invalide, plus de 3 Mo ou limite de 6 photos atteinte.`;
+          } else if (fb.className.includes("err")) {
+            fb.textContent = "";
+            fb.className = "create-feedback";
+          }
+          renderActuPreview();
+        });
+        clearGalleryBtn.addEventListener("click", () => {
+          clearDraftGalleryPhotos();
+          renderActuPreview();
+        });
+      }
 
       const startEditPost = (postId) => {
         const post = POSTS.find((item) => String(item.id) === String(postId));
@@ -6455,6 +6526,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-sujet").value = post.sujet || "";
         document.getElementById("a-texte").value = post.texte || "";
         state.draftTags = new Set((Array.isArray(post.tags) ? post.tags : []).map((t) => String(t)));
+        state.draftGalleryPhotos = Array.isArray(post.photos)
+          ? post.photos.filter((src) => typeof src === "string" && src.startsWith("data:image"))
+          : [];
+        updateGalleryLabel();
+        if (galleryInput) galleryInput.value = "";
         state.draftCoverFile = null;
         draftCoverDataUrl = post.coverImage || "";
         coverInput.value = "";
@@ -6538,6 +6614,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
         clearCoverBtn.hidden = true;
+        clearDraftGalleryPhotos();
         clearDraftAttachment();
         state.draftTags.clear();
         fb.textContent = "";
@@ -6687,6 +6764,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             membre,
             tags,
             texte,
+            photos: [...state.draftGalleryPhotos],
             coverImage: editCover || original.coverImage,
             fichier: editAttachmentDataUrl
               ? {
@@ -6767,6 +6845,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           membre,
           tags,
           texte,
+          photos: [...state.draftGalleryPhotos],
           coverImage,
           fichier: attachmentDataUrl
             ? {
@@ -6813,6 +6892,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           draftCoverDataUrl = "";
           coverLabel.textContent = "";
           clearCoverBtn.hidden = true;
+          clearDraftGalleryPhotos();
           clearDraftAttachment();
           state.draftTags.clear();
           renderDraftTagPicker();
