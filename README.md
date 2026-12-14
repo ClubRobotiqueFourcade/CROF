@@ -24,6 +24,16 @@ Le script SQL crée la table publique `profiles`, protège les accès avec RLS, 
 - La suppression d'un utilisateur Auth supprime automatiquement son profil grâce à la clé étrangère `ON DELETE CASCADE`.
 - Ne jamais placer une clé `service_role` dans le code du site.
 
+### Gérer les admins depuis le site
+
+Une fois connecté en admin (bouton 🔒 Administration), une rubrique **Gérer les admins** permet de nommer ou de retirer un admin parmi les membres, sans passer par Supabase. Pour l'activer :
+
+1. Ouvrir le projet Supabase associé au site.
+2. Aller dans **SQL Editor**.
+3. Copier et exécuter le contenu de `supabase/manage-admins.sql`.
+
+Un membre ne peut être nommé admin que s'il possède un profil (il doit s'être connecté au moins une fois), et le dernier admin restant ne peut pas être retiré.
+
 ### Important pour la suppression d'un compte
 
 La suppression d'un compte Auth doit être effectuée côté serveur (ou depuis le tableau de bord Supabase), jamais avec une clé privilégiée dans le navigateur. Quand un compte est supprimé de Supabase Auth, son profil disparaît automatiquement de la liste des membres.

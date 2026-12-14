@@ -57,6 +57,18 @@
                   <button type="button" class="btn btn-sm" id="btn-admin-logout">Déconnexion</button>
                 </div>
                 <div class="profile-delete-status" id="admin-auth-status" role="status" aria-live="polite"></div>
+
+                <div class="profile-delete-box" id="admin-manage-box" hidden>
+                  <label for="admin-member-select" style="margin: 0;">Gérer les admins</label>
+                  <div class="profile-delete-row">
+                    <select id="admin-member-select" aria-label="Choisir un membre"></select>
+                  </div>
+                  <div class="profile-delete-row" style="margin-top: 6px;">
+                    <button type="button" class="btn btn-sm" id="btn-admin-promote" title="Donner les droits admin au membre sélectionné">Mettre admin</button>
+                    <button type="button" class="btn btn-sm btn-danger-sm" id="btn-admin-demote" title="Retirer les droits admin au membre sélectionné">Retirer admin</button>
+                  </div>
+                  <div class="profile-delete-status" id="admin-manage-status" role="status" aria-live="polite"></div>
+                </div>
               </div>
             </div>
 

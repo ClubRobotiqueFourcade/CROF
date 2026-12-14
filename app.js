@@ -308,6 +308,8 @@ const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(sup
 let cloudSyncTimer = null;
 let authenticatedAdmin = null;
 let adminAuthCheckVersion = 0;
+const adminUsernames = new Set();
+let adminManageInFlight = false;
 const deletingPostIds = new Set();
 const deletingMemberNames = new Set();
 
@@ -1430,7 +1432,136 @@ document.addEventListener("DOMContentLoaded", () => {
         status.textContent = message;
       }
       renderProfileDeleteSelect();
+      renderAdminManageUi();
       if (typeof renderFeed === "function") renderFeed();
+    }
+
+    async function loadAdminUsernames() {
+      if (!CLOUD_POSTS_ENABLED) return;
+      try {
+        const { data: adminRows, error } = await supabaseClient
+          .from("site_admins")
+          .select("auth_user_id");
+        if (error) throw error;
+        const ids = (adminRows || []).map((row) => row.auth_user_id).filter(Boolean);
+        const usernames = new Set();
+        if (ids.length) {
+          const { data: profileRows, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("id, username")
+            .in("id", ids);
+          if (profileError) throw profileError;
+          for (const profile of profileRows || []) {
+            const username = String(profile.username || "").trim().toLowerCase();
+            if (username) usernames.add(username);
+          }
+        }
+        adminUsernames.clear();
+        for (const username of usernames) adminUsernames.add(username);
+        renderAdminManageUi();
+      } catch (error) {
+        console.error("Chargement des admins impossible :", error);
+        renderAdminManageUi("Chargement des admins impossible : " + (error.message || "erreur Supabase") + ".", "err");
+      }
+    }
+
+    function renderAdminManageUi(message = "", kind = "") {
+      const box = document.getElementById("admin-manage-box");
+      if (!box) return;
+      box.hidden = !isAdminMembre();
+      if (box.hidden) return;
+
+      const select = document.getElementById("admin-member-select");
+      const promoteButton = document.getElementById("btn-admin-promote");
+      const demoteButton = document.getElementById("btn-admin-demote");
+      const status = document.getElementById("admin-manage-status");
+      if (!select || !promoteButton || !demoteButton) return;
+
+      const memberNames = [...new Set(registeredMembers.map((name) => String(name || "").trim()).filter(Boolean))];
+      const previousValue = select.value;
+      select.innerHTML = memberNames.length
+        ? memberNames.map((name) => {
+            const isAdmin = adminUsernames.has(name.toLowerCase());
+            return `<option value="${esc(name.toLowerCase())}">${esc(name)}${isAdmin ? " \uD83D\uDC51" : ""}</option>`;
+          }).join("")
+        : `<option value="">Aucun membre</option>`;
+      if (previousValue && memberNames.some((name) => name.toLowerCase() === previousValue)) {
+        select.value = previousValue;
+      }
+      const busy = adminManageInFlight || !memberNames.length;
+      promoteButton.disabled = busy;
+      demoteButton.disabled = busy || !adminUsernames.has(select.value);
+
+      if (status && (message || kind)) {
+        status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
+        status.textContent = message;
+      }
+    }
+
+    async function cloudSetAdmin(usernameNormalized, makeAdmin) {
+      if (!isAdminMembre()) {
+        return { ok: false, message: "Action réservée à l’administrateur connecté." };
+      }
+      if (!CLOUD_POSTS_ENABLED) {
+        return { ok: false, message: "Supabase est indisponible." };
+      }
+      try {
+        const { data: profileRows, error: profileError } = await supabaseClient
+          .from("profiles")
+          .select("id, username")
+          .ilike("username", usernameNormalized)
+          .limit(1);
+        if (profileError) throw profileError;
+        const profile = (profileRows || [])[0];
+        if (!profile) {
+          return { ok: false, message: "Membre introuvable côté serveur : il doit s’être connecté au moins une fois." };
+        }
+        if (makeAdmin) {
+          const { error } = await supabaseClient
+            .from("site_admins")
+            .insert({ auth_user_id: profile.id });
+          if (error) {
+            if (error.code === "23505") return { ok: true, message: "" };
+            throw error;
+          }
+        } else {
+          const { error } = await supabaseClient
+            .from("site_admins")
+            .delete()
+            .eq("auth_user_id", profile.id);
+          if (error) throw error;
+        }
+        return { ok: true, message: "" };
+      } catch (error) {
+        console.error("Gestion des admins impossible :", error);
+        return { ok: false, message: error?.message || "Erreur réseau." };
+      }
+    }
+
+    async function handleSetAdmin(makeAdmin) {
+      const select = document.getElementById("admin-member-select");
+      const status = document.getElementById("admin-manage-status");
+      if (!select || !select.value || adminManageInFlight) return;
+      const usernameNormalized = select.value;
+      const displayName = registeredMembers.find((name) => name.toLowerCase() === usernameNormalized) || usernameNormalized;
+      if (!window.confirm(`${makeAdmin ? "Donner" : "Retirer"} les droits admin à ${displayName} ?`)) return;
+      adminManageInFlight = true;
+      renderAdminManageUi();
+      if (status) {
+        status.className = "profile-delete-status";
+        status.textContent = makeAdmin ? "Attribution des droits admin…" : "Retrait des droits admin…";
+      }
+      const result = await cloudSetAdmin(usernameNormalized, makeAdmin);
+      adminManageInFlight = false;
+      if (result.ok) {
+        if (makeAdmin) adminUsernames.add(usernameNormalized);
+        else adminUsernames.delete(usernameNormalized);
+        renderAdminManageUi(makeAdmin
+          ? `${displayName} est maintenant admin.`
+          : `${displayName} n’est plus admin.`);
+      } else {
+        renderAdminManageUi(result.message || "Action impossible.", "err");
+      }
     }
 
     async function refreshAdminAuthState() {
@@ -1472,6 +1603,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         authenticatedAdmin = { auth_user_id: adminRecord.auth_user_id };
         renderAdminAuthUi();
+        void loadAdminUsernames();
         return true;
       } catch (error) {
         if (!isCurrentRequest()) return false;
@@ -3156,6 +3288,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           loginButton.disabled = false;
         }
       });
+
+      const adminMemberSelect = document.getElementById("admin-member-select");
+      const promoteAdminButton = document.getElementById("btn-admin-promote");
+      const demoteAdminButton = document.getElementById("btn-admin-demote");
+      if (adminMemberSelect && promoteAdminButton && demoteAdminButton) {
+        adminMemberSelect.addEventListener("change", () => renderAdminManageUi());
+        promoteAdminButton.addEventListener("click", () => void handleSetAdmin(true));
+        demoteAdminButton.addEventListener("click", () => void handleSetAdmin(false));
+      }
 
       document.getElementById("btn-admin-logout").onclick = async () => {
         const status = document.getElementById("admin-auth-status");
