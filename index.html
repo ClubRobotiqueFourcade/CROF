@@ -4919,7 +4919,7 @@ ${isDedicatedBlogView || isDraftPreview
       const poolEl = document.getElementById("a-tag-pool");
       const counterEl = document.getElementById("a-tag-counter");
       const allAvailable = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])]
-        .filter((tag) => !state.deletedTags.has(tag))
+        .filter((tag) => !state.deletedTags.has(String(tag || "").trim().toLowerCase().replace(/^#+/, "")))
         .sort((a, b) =>
         a.localeCompare(b, "fr")
       );
@@ -4963,14 +4963,19 @@ ${isDedicatedBlogView || isDraftPreview
     }
 
     function removeTagFromPool(tag) {
-      const clean = String(tag || "").trim().toLowerCase().replace(/^#+/, "");
+      const key = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
+      const clean = key(tag);
       if (!clean) return;
       if (!window.confirm(`Supprimer #${clean} de la liste des tags ? Les annonces deja publiees ne seront pas modifiees.`)) return;
       state.deletedTags.add(clean);
       try { localStorage.setItem(DELETED_TAGS_KEY, JSON.stringify([...state.deletedTags])); } catch (_) {}
-      state.customTagPool.delete(clean);
+      for (const existing of [...state.customTagPool]) {
+        if (key(existing) === clean) state.customTagPool.delete(existing);
+      }
       try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
-      state.draftTags.delete(clean);
+      for (const existing of [...state.draftTags]) {
+        if (key(existing) === clean) state.draftTags.delete(existing);
+      }
       renderDraftTagPicker();
       renderTagsBar();
       renderFeed();
