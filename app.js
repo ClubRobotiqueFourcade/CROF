@@ -200,6 +200,19 @@
       return `${y}-${m}-${d}`;
     }
 
+    function eventCountdown(eventDate, todayStr) {
+      const raw = String(eventDate || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+      const event = new Date(raw + "T00:00:00");
+      const today = new Date(String(todayStr || getLocalToday()) + "T00:00:00");
+      const days = Math.round((event - today) / 86400000);
+      if (Number.isNaN(days)) return "";
+      if (days < 0) return "Terminé";
+      if (days === 0) return "C'est aujourd'hui ! 🎉";
+      if (days === 1) return "Demain !";
+      return `Dans ${days} jours`;
+    }
+
     function formatDateFR(isoDate) {
       const raw = String(isoDate || "").trim();
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
@@ -1789,6 +1802,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const canEditThisPost = isAdminMembre() || canDeviceEditPost(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
+      const eventDate = typeof p.eventDate === "string" ? p.eventDate.trim() : "";
+      const eventHTML = eventDate
+        ? `<div class="event-banner" aria-label="Événement le ${esc(formatDateFR(eventDate))}">
+            <span class="event-badge">Événement</span>
+            <span class="event-date">📅 ${esc(formatDateFR(eventDate))}</span>
+            <span class="event-countdown">${esc(eventCountdown(eventDate, today))}</span>
+          </div>`
+        : "";
       const isFormOpen = canEditPosts && state.openInfoForms.has(p.id);
       const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id));
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
@@ -1895,7 +1916,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive ? "true" : "false"}">
           <div class="post-top">
             <div class="who">
-              <span class="badge-annonce">Annonce</span>
+              <span class="badge-annonce">${eventDate ? "Événement" : "Annonce"}</span>
               <span class="role-lbl">Membre</span>
               <button type="button" class="chip-membre" data-filter-membre="${esc(membre)}" title="Filtrer par ${esc(membre)}">${esc(membre)}</button>
             </div>
@@ -1909,6 +1930,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <span>${esc(formatDateFR(p.date))}</span>
             </span>
           </div>
+          ${eventHTML}
           ${photoHTML}
           ${(Array.isArray(p.photos) && p.photos.length) ? `<section class="post-gallery" aria-label="Photos supplémentaires de l'annonce">${p.photos.map((src, i) => `<img class="gallery-thumb" src="${esc(src)}" alt="Photo ${i + 2} de l'annonce" loading="lazy" decoding="async">`).join("")}</section>` : ""}
           ${p.titre ? `<h2 class="${titleClass}">${esc(p.titre)}</h2>` : ""}
@@ -2037,6 +2059,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         membre,
         tags,
         texte,
+        eventDate: String(document.getElementById("a-event-date")?.value || "").trim(),
         coverImage: draftCoverDataUrl || "",
         photos: [...state.draftGalleryPhotos],
         fichier: state.draftAttachmentFile && draftAttachmentDataUrl
@@ -3422,6 +3445,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
+        const eventDateInput = document.getElementById("a-event-date");
+        if (eventDateInput) eventDateInput.value = "";
         coverInput.value = "";
         state.draftCoverFile = null;
         draftCoverDataUrl = "";
@@ -3488,6 +3513,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-titre").value = post.titre || "";
         document.getElementById("a-sujet").value = post.sujet || "";
         document.getElementById("a-texte").value = post.texte || "";
+        const eventDateInput = document.getElementById("a-event-date");
+        if (eventDateInput) eventDateInput.value = typeof post.eventDate === "string" ? post.eventDate : "";
         state.draftTags = new Set((Array.isArray(post.tags) ? post.tags : []).map((t) => String(t)));
         state.draftGalleryPhotos = Array.isArray(post.photos)
           ? post.photos.filter((src) => typeof src === "string" && src.startsWith("data:image"))
@@ -3571,6 +3598,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
+        const eventDateInput = document.getElementById("a-event-date");
+        if (eventDateInput) eventDateInput.value = "";
         dateInput.value = getLocalToday();
         coverInput.value = "";
         state.draftCoverFile = null;
@@ -3685,6 +3714,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
         const sujet = sujetRes.text;
         const texte = String(document.getElementById("a-texte").value || "").trim();
+        const eventDate = String(document.getElementById("a-event-date")?.value || "").trim();
         const tags = [...state.draftTags];
 
         const missing = [];
@@ -3727,6 +3757,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             membre,
             tags,
             texte,
+            eventDate,
             photos: [...state.draftGalleryPhotos],
             coverImage: editCover || original.coverImage,
             fichier: editAttachmentDataUrl
@@ -3808,6 +3839,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           membre,
           tags,
           texte,
+          eventDate,
           photos: [...state.draftGalleryPhotos],
           coverImage,
           fichier: attachmentDataUrl
@@ -3850,6 +3882,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           document.getElementById("a-titre").value = "";
           document.getElementById("a-sujet").value = "";
           document.getElementById("a-texte").value = "";
+          const eventDateInput = document.getElementById("a-event-date");
+          if (eventDateInput) eventDateInput.value = "";
           coverInput.value = "";
           state.draftCoverFile = null;
           draftCoverDataUrl = "";
