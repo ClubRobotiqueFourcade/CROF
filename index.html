@@ -1855,18 +1855,6 @@
       letter-spacing: -0.015em;
     }
 
-    .post-title-link {
-      cursor: pointer;
-      text-decoration: underline;
-      text-decoration-color: rgba(232, 121, 249, 0.35);
-      text-underline-offset: 4px;
-    }
-
-    .post-title-link:hover {
-      color: #ffebf5;
-      text-decoration-color: #ffb35c;
-    }
-
     .post-sujet {
       display: inline-flex;
       align-items: center;
@@ -2079,20 +2067,6 @@
       padding: 26px;
     }
 
-    .hidden-during-blog-view {
-      display: none !important;
-    }
-
-    .app-shell.blog-page-only {
-      grid-template-columns: minmax(0, 1fr);
-      max-width: 1000px;
-    }
-
-    .app-shell.blog-page-only > .sidebar,
-    .app-shell.blog-page-only > .main-column > :not(#blog-page-panel) {
-      display: none !important;
-    }
-
 
     .annonce-help-steps { gap: 14px; align-items: stretch; }
     .annonce-help-steps .help-step {
@@ -2184,39 +2158,10 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
     }
     .article-thumbnail[data-cover-deferred="true"] { background: linear-gradient(135deg, #111827, #1e293b); box-shadow: none; }
-    .article-preview-copy { min-width: 0; }
-    .article-preview-label {
-      display: inline-block;
-      margin-bottom: 6px;
-      color: #ffe0f0;
-      font-size: .68rem;
-      font-weight: 800;
-      letter-spacing: .13em;
-    }
-    .article-preview-summary {
-      margin: 0;
-      color: #fff;
-      font-size: .94rem;
-      line-height: 1.55;
-    }
     @media (max-width: 560px) {
       .article-preview { grid-template-columns: 1fr; gap: 10px; }
       .article-thumbnail { max-height: 190px; }
     }
-
-    .robotics-article-gallery{margin:28px 0 8px;padding:clamp(16px,3vw,30px);border:1px solid rgba(148,163,184,.22);border-radius:22px;background:linear-gradient(145deg,rgba(15,23,42,.78),rgba(30,41,59,.55));}
-    .robotics-gallery-intro{margin-bottom:22px;}
-    .robotics-gallery-intro h2{margin:8px 0;font-size:clamp(1.35rem,3vw,2rem);}
-    .robotics-gallery-intro p,.robotics-gallery-copy p{line-height:1.75;color:var(--muted,#cbd5e1);}
-    .robotics-gallery-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;margin:22px 0;padding:14px;border-radius:18px;background:rgba(255,255,255,.045);}
-    .robotics-gallery-item:nth-of-type(even) img{order:2;}
-    .robotics-gallery-item img{display:block;width:100%;height:250px;object-fit:cover;border-radius:13px;background:#111827;}
-    .robotics-gallery-copy h3{margin:0 0 10px;font-size:1.2rem;}
-    .robotics-gallery-caption{font-size:.88rem;font-style:italic;opacity:.8;}
-    .robotics-article-conclusion{margin-top:24px;padding:20px;border-left:4px solid #ff5ca8;border-radius:10px;background:rgba(255,92,168,.10);}
-    .robotics-article-conclusion h3{margin:0 0 8px;}
-    .robotics-article-conclusion p{margin:0;line-height:1.7;}
-    @media(max-width:700px){.robotics-gallery-item{grid-template-columns:1fr;gap:12px}.robotics-gallery-item:nth-of-type(even) img{order:0}.robotics-gallery-item img{height:210px}}
 
     #a-cover{width:100%;padding:12px;border:1px dashed rgba(196,181,253,.55);border-radius:12px;background:rgba(255,92,168,.08)}
 
@@ -2808,20 +2753,6 @@ html[data-theme="blue"] .sidebar {
         <p class="field-hint annonce-help-note">Les champs avec un ast&eacute;risque (*) sont obligatoires. En cas d&rsquo;&eacute;chec, v&eacute;rifie les champs et la taille des fichiers puis r&eacute;essaie.</p>
       </section>
 
-      <section class="panel dedicated-page-panel drawer" id="blog-page-panel" aria-label="Page dédiée au blog">
-        <div class="member-page-hero">
-          <div>
-            <span class="panel-badge" style="margin-bottom: 6px; display: inline-block;">Page du blog</span>
-            <h2 class="member-page-title" id="blog-page-title">Blog</h2>
-            <p class="member-page-sub" id="blog-page-sub"></p>
-          </div>
-          <div class="member-page-links">
-            <button type="button" class="btn btn-sm" id="btn-reopen-blog-target" hidden>🌐 Ouvrir le site du blog</button>
-            <button type="button" class="btn btn-sm btn-grad" id="btn-close-blog-page">← Retour aux blogs</button>
-          </div>
-        </div>
-        <div id="blog-page-body"></div>
-      </section>
 
       <!-- Page dédiée au membre cliqué depuis une info -->
       <section class="panel dedicated-page-panel drawer" id="member-page-panel" aria-label="Page du membre">
@@ -2921,6 +2852,14 @@ html[data-theme="blue"] .sidebar {
                   <span>Une phrase de présentation visible avant le clic</span>
                   <span id="cnt-sujet">0 car.</span>
                 </div>
+              </div>
+            </div>
+            <div style="margin-top: 10px;">
+              <label for="a-texte">Texte de l'annonce (facultatif)</label>
+              <textarea id="a-texte" rows="4" placeholder="Raconte les détails : ce que vous avez fait, les mesures, les résultats…"></textarea>
+              <div class="field-foot">
+                <span>Affiché en entier sur la carte de l'annonce</span>
+                <span id="cnt-texte">0 car.</span>
               </div>
             </div>
           </div>
@@ -3677,7 +3616,6 @@ function rerenderAllViews() {
   if (typeof renderSidebarLists === "function") renderSidebarLists();
   if (typeof renderTagsBar === "function") renderTagsBar();
   if (typeof renderFeed === "function") renderFeed();
-  if (typeof renderBlogPage === "function") renderBlogPage();
   if (typeof state !== "undefined" && state && state.activeMemberPage && typeof renderMemberPage === "function") renderMemberPage();
   if (typeof syncProfileUI === "function") syncProfileUI();
 }
@@ -3723,7 +3661,6 @@ function removeRealtimePost(postId) {
     revokeBlobUrl(removed.id);
     state.openInfoForms.delete(removed.id);
   }
-  if (String(state.activeBlogId) === id) state.activeBlogId = null;
   if (String(state.highlightedPostId) === id) state.highlightedPostId = null;
   savePosts(false);
   rerenderAllViews();
@@ -4031,7 +3968,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const state = {
       profileName: initialProfile.name,
-      activeBlogId: null,
       activeMemberPage: null,
       members: new Set(),
       membersDropdownOpen: false,
@@ -4140,7 +4076,6 @@ document.addEventListener("DOMContentLoaded", () => {
         lastFileStatusMessage = `Fichier « ${info.name} » : contenu non conservé (re-sélectionnez le fichier si besoin).`;
         state.highlightedPostId = postId || state.highlightedPostId;
         renderFeed();
-        renderBlogPage();
         return;
       }
       lastFileStatusMessage = "";
@@ -4153,7 +4088,6 @@ document.addEventListener("DOMContentLoaded", () => {
           lastFileStatusMessage = `Impossible d’ouvrir le fichier « ${info.name} ».`;
           state.highlightedPostId = postId || state.highlightedPostId;
           renderFeed();
-          renderBlogPage();
           return;
         }
       }
@@ -4164,12 +4098,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!post) return;
       const postId = String(post.id || "");
       const info = getPostFileInfo(post);
-      if (!info.name) {
-        state.activeBlogId = post.id;
-        syncBlogOnlyVisibility();
-        renderBlogPage();
-        return;
-      }
+
       if (info.href) {
         openFileInfo(info, postId);
         return;
@@ -4191,7 +4120,6 @@ document.addEventListener("DOMContentLoaded", () => {
         lastFileStatusMessage = `Impossible d’ouvrir « ${info.name} » : ${error?.message || "fichier indisponible"}`;
         state.highlightedPostId = postId;
         renderFeed();
-        renderBlogPage();
       }
     }
 
@@ -4236,16 +4164,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return { siteUrl, fileInfo };
     }
 
-    function syncBlogOnlyVisibility() {
-      const isBlogPageOpen = Boolean(state.activeBlogId && POSTS.some((p) => String(p.id) === String(state.activeBlogId)));
-      const appShell = document.querySelector(".app-shell");
-      const filterPanel = document.getElementById("filter-panel");
-      const feedEl = document.getElementById("feed");
-      if (appShell) appShell.classList.toggle("blog-page-only", isBlogPageOpen);
-      if (filterPanel) filterPanel.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
-      if (feedEl) feedEl.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
-    }
-
     function openBlogSiteOrPage(blogId, options = {}) {
       const { launchExternal = true } = options;
       const post = POSTS.find((p) => String(p.id) === String(blogId));
@@ -4269,70 +4187,6 @@ document.addEventListener("DOMContentLoaded", () => {
       renderFeed();
       const target = document.querySelector(`article.post[data-id="${CSS.escape(String(post.id))}"]`);
       if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-
-    function renderBlogPage() {
-      const panel = document.getElementById("blog-page-panel");
-      const titleEl = document.getElementById("blog-page-title");
-      const subEl = document.getElementById("blog-page-sub");
-      const bodyEl = document.getElementById("blog-page-body");
-      const extraBtn = document.getElementById("btn-reopen-blog-target");
-      if (!panel || !titleEl || !subEl || !bodyEl || !extraBtn) return;
-
-      const post = POSTS.find((p) => String(p.id) === String(state.activeBlogId));
-      if (!post) {
-        state.activeBlogId = null;
-        panel.classList.remove("open");
-        syncBlogOnlyVisibility();
-        return;
-      }
-
-      panel.classList.add("open");
-      syncBlogOnlyVisibility();
-      const membre = getMembre(post);
-      titleEl.textContent = post.titre || post.sujet || `Blog #${post.id}`;
-      subEl.textContent = `Publié par ${membre} le ${formatDateFR(post.date)}`;
-
-      const { siteUrl, fileInfo } = resolveBlogTarget(post);
-      if (fileInfo && fileInfo.name) {
-        extraBtn.hidden = false;
-        extraBtn.textContent = `📄 Ouvrir ${fileInfo.name}`;
-        extraBtn.onclick = () => openFileInfo(fileInfo, post.id);
-      } else if (siteUrl) {
-        extraBtn.hidden = false;
-        extraBtn.textContent = "🌐 Ouvrir le site du blog";
-        extraBtn.onclick = () => window.open(siteUrl, "_blank", "noopener,noreferrer");
-      } else {
-        extraBtn.hidden = true;
-      }
-
-      const galleryHTML = Array.isArray(post.gallery) && post.gallery.length
-        ? `
-          <section class="robotics-article-gallery" aria-label="Dossier photo robotique">
-            <div class="robotics-gallery-intro">
-              <span class="article-preview-label">DOSSIER DU CLUB</span>
-              <h2>Les étapes de fabrication</h2>
-              <p>Découvrez les grandes étapes qui permettent de donner vie à un robot.</p>
-            </div>
-            ${post.gallery.map((item) => `
-              <article class="robotics-gallery-item">
-                <img src="${esc(item.image)}" alt="${esc(item.alt || item.heading || "Photo robotique")}" loading="lazy">
-                <div class="robotics-gallery-copy">
-                  <h3>${esc(item.heading || "")}</h3>
-                  <p>${esc(item.text || "")}</p>
-                  ${item.caption ? `<p class="robotics-gallery-caption">${esc(item.caption)}</p>` : ""}
-                </div>
-              </article>
-            `).join("")}
-            <div class="robotics-article-conclusion">
-              <h3>La robotique, un travail d'équipe</h3>
-              <p>Imaginer, construire, programmer, tester et recommencer : c'est cette démarche collective qui fait progresser chaque projet. À bientôt dans l'atelier !</p>
-            </div>
-          </section>
-        `
-        : "";
-      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() }) + galleryHTML;
-      bindFeedOrPageEvents(bodyEl);
     }
 
     function renderMemberPage() {
@@ -4505,7 +4359,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       renderProfileDeleteSelect();
       if (typeof renderFeed === "function") renderFeed();
-      if (typeof renderBlogPage === "function") renderBlogPage();
     }
 
     async function refreshAdminAuthState() {
@@ -4574,7 +4427,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const selectedPost = POSTS[postIndex];
       const deleteButton = document.getElementById("btn-profile-delete-post");
       const wasInfoFormOpen = state.openInfoForms.has(selectedPost.id);
-      const previousActiveBlogId = state.activeBlogId;
       const previousHighlightedPostId = state.highlightedPostId;
       const restorePost = () => {
         POSTS.splice(Math.min(postIndex, POSTS.length), 0, selectedPost);
@@ -4582,7 +4434,6 @@ document.addEventListener("DOMContentLoaded", () => {
         try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
         catch (error) { console.warn("Marque de suppression non sauvegardée :", error); }
         if (wasInfoFormOpen) state.openInfoForms.add(selectedPost.id);
-        state.activeBlogId = previousActiveBlogId;
         state.highlightedPostId = previousHighlightedPostId;
         savePosts(false);
         rerenderAllViews();
@@ -4594,7 +4445,6 @@ document.addEventListener("DOMContentLoaded", () => {
       markPostDeleted(id);
       state.openInfoForms.delete(selectedPost.id);
       if (String(state.highlightedPostId) === id) state.highlightedPostId = null;
-      if (String(state.activeBlogId) === id) state.activeBlogId = null;
       savePosts(false);
       rerenderAllViews();
       if (status) {
@@ -4653,7 +4503,6 @@ document.addEventListener("DOMContentLoaded", () => {
       revokeAllBlobUrls();
       state.openInfoForms.clear();
       state.highlightedPostId = null;
-      state.activeBlogId = null;
       state.members.clear();
       state.tags.clear();
       savePosts(false);
@@ -4662,7 +4511,6 @@ document.addEventListener("DOMContentLoaded", () => {
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
-      renderBlogPage();
       if (state.activeMemberPage) renderMemberPage();
       if (status) {
         status.className = "profile-delete-status ok";
@@ -4712,7 +4560,6 @@ document.addEventListener("DOMContentLoaded", () => {
           revokeBlobUrl(removed.id);
           state.openInfoForms.delete(removed.id);
           if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
-          if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
         }
 
         for (const post of POSTS) {
@@ -4738,7 +4585,6 @@ document.addEventListener("DOMContentLoaded", () => {
         renderSidebarLists();
         renderTagsBar();
         renderFeed();
-        renderBlogPage();
         renderMemberPage();
         if (status) {
           status.className = "profile-delete-status ok";
@@ -4825,18 +4671,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    function buildOneSentenceSummary(post) {
-      const source = String(post?.sujet || post?.texte || post?.titre || "")
-        .replace(/<[^>]*>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!source) return "Découvrez les projets et les actualités de notre club robotique.";
-      let sentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
-      sentence = sentence.charAt(0).toLocaleUpperCase("fr") + sentence.slice(1);
-      if (!/[.!?…]$/.test(sentence)) sentence += ".";
-      if (sentence.length > 155) sentence = sentence.slice(0, 151).trimEnd().replace(/[ ,;:]+$/, "") + "…";
-      return sentence;
-    }
     // Crée une illustration SVG originale, indépendante de la photo ou du fichier joint.
     const optimizedCoverPostIds = new Set([
       "actu-eeac0dacc8ad82e2651853df916023d8d32410914bac614a4514ebb6b5d7629f",
@@ -4890,14 +4724,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function buildPostCardHTML(p, options = {}) {
-      const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
+      const { interactive = true, isDraftPreview = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
       const canEditPosts = interactive && isAdminMembre();
       const canEditThisPost = isAdminMembre() || canDeviceEditPost(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = canEditPosts && state.openInfoForms.has(p.id);
-      const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id) || String(state.activeBlogId) === String(p.id));
+      const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id));
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
       const infosHTML = infos.length
@@ -4999,7 +4833,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>`;
 
       return `
-        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
+        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive ? "true" : "false"}">
           <div class="post-top">
             <div class="who">
               <span class="badge-annonce">Annonce</span>
@@ -5035,7 +4869,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
     function updateFieldCounters() {
       const pairs = [
         ["a-titre", "cnt-titre"],
-        ["a-sujet", "cnt-sujet"]
+        ["a-sujet", "cnt-sujet"],
+        ["a-texte", "cnt-texte"]
       ];
       for (const [inputId, counterId] of pairs) {
         const el = document.getElementById(inputId);
@@ -5132,6 +4967,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const date = document.getElementById("a-date").value || getLocalToday();
       const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
+      const texte = String(document.getElementById("a-texte")?.value || "").trim();
       const tags = [...state.draftTags];
       return {
         id: "preview",
@@ -5140,7 +4976,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         sujet,
         membre,
         tags,
-        texte: "",
+        texte,
         coverImage: draftCoverDataUrl || "",
         fichier: state.draftAttachmentFile && draftAttachmentDataUrl
           ? {
@@ -5552,8 +5388,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       } else {
         sideBlogsEl.innerHTML = recentPosts.map((p) => {
           const title = p.titre || p.sujet || `Annonce #${p.id}`;
-          const isActive = String(state.activeBlogId) === String(p.id);
-          const { siteUrl, fileInfo } = resolveBlogTarget(p);
+              const { siteUrl, fileInfo } = resolveBlogTarget(p);
           const badgeHint = siteUrl
             ? `<span class="side-blog-pill">🌐 Site</span>`
             : fileInfo && fileInfo.name
@@ -5561,7 +5396,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               : `<span class="side-blog-pill">Ouvrir</span>`;
 
           return `
-            <button type="button" class="side-blog-card ${isActive ? "active" : ""}" data-jump-post="${esc(p.id)}" title="Ouvrir : ${esc(title)}">
+            <button type="button" class="side-blog-card" data-jump-post="${esc(p.id)}" title="Ouvrir : ${esc(title)}">
               <div class="side-blog-card-top">
                 <span class="side-blog-author">${esc(getMembre(p))}</span>
                 <span class="side-blog-arrow" aria-hidden="true">→</span>
@@ -5769,7 +5604,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           const id = btn.dataset.id;
           state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
           renderFeed();
-          if (String(state.activeBlogId) === String(id)) renderBlogPage();
           const inputDetail = container.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
           if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
         };
@@ -5807,7 +5641,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
-          if (String(state.activeBlogId) === String(id)) renderBlogPage();
           if (state.activeMemberPage) renderMemberPage();
         };
       });
@@ -5993,7 +5826,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
     function renderFeed() {
       sortPostsNewestFirst(POSTS);
       syncProfileUI();
-      syncBlogOnlyVisibility();
       const feed = document.getElementById("feed");
       const chosenTags = [...state.tags];
       const chosenMembers = [...state.members];
@@ -6224,7 +6056,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
-      renderBlogPage();
 
       window.addEventListener("storage", (e) => {
         if (e.key === STORAGE_KEY) {
@@ -6236,7 +6067,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderTagsBar();
           renderDraftTagPicker();
           renderFeed();
-          renderBlogPage();
           if (state.activeMemberPage) renderMemberPage();
         } else if (e.key === PROFILE_KEY) {
           const prof = loadProfile();
@@ -6247,7 +6077,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
-          renderBlogPage();
           renderActuPreview();
           void registerMemberName(prof.name).then((result) => {
             if (!result.ok) {
@@ -6329,7 +6158,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
-          renderBlogPage();
           renderActuPreview();
           status.className = "profile-delete-status ok";
           status.textContent = savedLocally
@@ -6356,13 +6184,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       document.getElementById("btn-close-member-page").onclick = () => {
         state.activeMemberPage = null;
         renderMemberPage();
-      };
-
-      document.getElementById("btn-close-blog-page").onclick = () => {
-        state.activeBlogId = null;
-        renderBlogPage();
-        renderSidebarLists();
-        renderFeed();
       };
 
       document.getElementById("btn-profile-delete-post").onclick = () => {
@@ -6459,6 +6280,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const clearComposerFields = () => {
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
         coverInput.value = "";
         state.draftCoverFile = null;
         draftCoverDataUrl = "";
@@ -6480,6 +6302,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-date").value = post.date || getLocalToday();
         document.getElementById("a-titre").value = post.titre || "";
         document.getElementById("a-sujet").value = post.sujet || "";
+        document.getElementById("a-texte").value = post.texte || "";
         state.draftTags = new Set((Array.isArray(post.tags) ? post.tags : []).map((t) => String(t)));
         state.draftCoverFile = null;
         draftCoverDataUrl = post.coverImage || "";
@@ -6545,7 +6368,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         renderActuPreview();
       });
 
-      ["a-membre", "a-date", "a-titre", "a-sujet"].forEach((id) => {
+      ["a-membre", "a-date", "a-titre", "a-sujet", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
@@ -6557,6 +6380,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         document.getElementById("a-membre").value = state.profileName || "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
         dateInput.value = getLocalToday();
         coverInput.value = "";
         state.draftCoverFile = null;
@@ -6669,6 +6493,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const titre = titreRes.text;
         const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
         const sujet = sujetRes.text;
+        const texte = String(document.getElementById("a-texte").value || "").trim();
         const tags = [...state.draftTags];
 
         const missing = [];
@@ -6710,6 +6535,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             sujet,
             membre,
             tags,
+            texte,
             coverImage: editCover || original.coverImage,
             fichier: editAttachmentDataUrl
               ? {
@@ -6736,7 +6562,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setEditModeUi(null);
           clearComposerFields();
           renderFeed();
-          renderBlogPage();
           renderProfileDeleteSelect();
           renderSidebarLists();
           renderTagsBar();
@@ -6763,7 +6588,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           return;
         }
 
-        const identity = getPostDeduplicationIdentity({ date, titre: titre || sujet, sujet, texte: "" });
+        const identity = getPostDeduplicationIdentity({ date, titre: titre || sujet, sujet, texte });
         const duplicatePost = POSTS.find((post) => getPostDeduplicationIdentity(post) === identity);
         if (duplicatePost) {
           fb.className = "create-feedback err";
@@ -6790,7 +6615,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           sujet,
           membre,
           tags,
-          texte: "",
+          texte,
           coverImage,
           fichier: attachmentDataUrl
             ? {
@@ -6807,7 +6632,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         POSTS.unshift(newPost);
         markMyPost(newPost.id);
         state.highlightedPostId = newId;
-        state.activeBlogId = null;
 
         // Formulaire et profil conservés jusqu'à la confirmation de réservation du pseudo.
         coverLabel.textContent = "Aucune photo sélectionnée";
@@ -6832,6 +6656,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
           document.getElementById("a-titre").value = "";
           document.getElementById("a-sujet").value = "";
+          document.getElementById("a-texte").value = "";
           coverInput.value = "";
           state.draftCoverFile = null;
           draftCoverDataUrl = "";
@@ -6845,7 +6670,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderSidebarLists();
           renderTagsBar();
           renderFeed();
-          renderBlogPage();
           if (state.activeMemberPage) renderMemberPage();
           renderActuPreview();
         }
@@ -6961,7 +6785,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         state.tags.clear();
         state.mode = "any";
         state.highlightedPostId = null;
-        state.activeBlogId = null;
         state.search = "";
         document.getElementById("f-search").value = "";
         searchClearButton.hidden = true;
@@ -6971,7 +6794,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         renderSidebarLists();
         renderTagsBar();
         renderFeed();
-        renderBlogPage();
       };
 
       loadLikes();
