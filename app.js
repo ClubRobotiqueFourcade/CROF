@@ -3129,7 +3129,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         event.preventDefault();
         const status = document.getElementById("admin-auth-status");
         const loginButton = document.getElementById("btn-admin-login");
-        const email = document.getElementById("admin-email").value.trim();
+        const rawIdentifiant = document.getElementById("admin-email").value.trim();
+        const email = rawIdentifiant.includes("@")
+          ? rawIdentifiant
+          : `${rawIdentifiant.toLowerCase()}@crof.local`;
         const passwordInput = document.getElementById("admin-password");
         if (status) {
           status.className = "profile-delete-status";
