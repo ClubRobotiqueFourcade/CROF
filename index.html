@@ -2679,7 +2679,7 @@ html[data-theme="blue"] .sidebar {
       </div>
 
       <!-- Page dédiée uniquement au blog cliqué -->
-      <section class="panel dedicated-page-panel drawer" id="annonce-help-panel" aria-label="Guide pour cr?er une annonce">
+      <section class="panel dedicated-page-panel drawer" id="annonce-help-panel" aria-label="Guide pour créer une annonce">
         <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Guide pratique</span><h2 class="member-page-title">Comment cr&eacute;er une annonce ?</h2><p class="member-page-sub">Suis ces &eacute;tapes pour publier les nouvelles du club.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-annonce-help">&larr; Retour au site</button></div></div>
         <div class="member-page-cards annonce-help-steps">
           <article class="panel help-step"><h3>1. Ouvre le formulaire</h3><p>Clique sur &laquo; + Nouvelle annonce &raquo; en haut de la page.</p></article>
@@ -4034,7 +4034,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       if (!CLOUD_POSTS_ENABLED || !postId) {
-        lastFileStatusMessage = `Le fichier ? ${info.name} ? n?est pas disponible.`;
+        lastFileStatusMessage = `Le fichier « ${info.name} » n’est pas disponible.`;
         state.highlightedPostId = postId;
         renderFeed();
         return;
@@ -4047,7 +4047,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!href) throw new Error("Le contenu du fichier est introuvable.");
         openFileInfo({ ...info, href }, postId);
       } catch (error) {
-        lastFileStatusMessage = `Impossible d?ouvrir ? ${info.name} ? : ${error?.message || "fichier indisponible"}`;
+        lastFileStatusMessage = `Impossible d’ouvrir « ${info.name} » : ${error?.message || "fichier indisponible"}`;
         state.highlightedPostId = postId;
         renderFeed();
         renderBlogPage();
@@ -5573,7 +5573,7 @@ ${isDedicatedBlogView || isDraftPreview
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
         titleEl.setAttribute("role", "link");
         titleEl.setAttribute("tabindex", "0");
-        titleEl.setAttribute("title", "Cliquer pour ouvrir le lien ou le document de l?annonce");
+        titleEl.setAttribute("title", "Cliquer pour ouvrir le lien ou le document de l’annonce");
         titleEl.onclick = (e) => {
           e.stopPropagation();
           openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
