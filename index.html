@@ -56,6 +56,14 @@
                   <span id="admin-session-label"></span>
                   <button type="button" class="btn btn-sm" id="btn-admin-logout">Déconnexion</button>
                 </div>
+                <div class="admin-manage-box" id="admin-manage-box" hidden>
+                  <label for="admin-new-ident">Donner les droits admin à quelqu'un</label>
+                  <input type="text" id="admin-new-ident" placeholder="Identifiant (ex. Bourguet)">
+                  <input type="password" id="admin-new-password" placeholder="Mot de passe (si compte à créer)">
+                  <button type="button" class="btn btn-sm" id="btn-admin-grant">Créer / donner les droits admin</button>
+                  <div class="admin-list" id="admin-list"></div>
+                  <div class="profile-delete-status" id="admin-manage-status"></div>
+                </div>
                 <div class="profile-delete-status" id="admin-auth-status" role="status" aria-live="polite"></div>
               </div>
             </div>

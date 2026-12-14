@@ -409,6 +409,46 @@
       gap: 8px;
     }
 
+    .admin-manage-box {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(9, 5, 20, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .admin-manage-box[hidden] {
+      display: none !important;
+    }
+
+    .admin-manage-box label {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .admin-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background: rgba(12, 6, 28, 0.45);
+      border: 1px solid rgba(192, 132, 252, 0.16);
+    }
+
     .profile-delete-row {
       display: flex;
       gap: 5px;

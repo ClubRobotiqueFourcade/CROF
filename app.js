@@ -3145,7 +3145,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             password: passwordInput.value
           });
           if (error) throw error;
-          if (await refreshAdminAuthState()) adminLoginForm.reset();
+          if (await refreshAdminAuthState()) {
+            adminLoginForm.reset();
+            await refreshAdminList();
+          }
         } catch (error) {
           console.error("Connexion admin impossible :", error);
           if (status) {
@@ -3173,14 +3176,103 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
       };
 
+      const manageBox = document.getElementById("admin-manage-box");
+      const adminList = document.getElementById("admin-list");
+      const manageStatus = document.getElementById("admin-manage-status");
+
+      function setManageStatus(message, kind = "") {
+        if (manageStatus) {
+          manageStatus.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
+          manageStatus.textContent = message;
+        }
+      }
+
+      async function refreshAdminList() {
+        if (manageBox) manageBox.hidden = !authenticatedAdmin;
+        if (!authenticatedAdmin || !CLOUD_POSTS_ENABLED || !adminList) return;
+        adminList.textContent = "Chargement…";
+        try {
+          const { data, error } = await supabaseClient.rpc("admin_list_admins");
+          if (error) throw error;
+          adminList.textContent = "";
+          (data || []).forEach((row) => {
+            const email = String(row.admin_email || "");
+            const item = document.createElement("div");
+            item.className = "admin-list-item";
+            const label = document.createElement("span");
+            label.textContent = email.endsWith("@crof.local")
+              ? email.slice(0, -"@crof.local".length)
+              : email;
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn btn-sm btn-danger-sm";
+            removeBtn.textContent = "Retirer";
+            removeBtn.onclick = async () => {
+              if (!window.confirm(`Retirer les droits admin de ${label.textContent} ?`)) return;
+              removeBtn.disabled = true;
+              setManageStatus("Retrait en cours…");
+              try {
+                const { error: rpcError } = await supabaseClient.rpc("admin_set_admin", {
+                  p_email: label.textContent,
+                  p_grant: false
+                });
+                if (rpcError) throw rpcError;
+                setManageStatus("Admin retiré.");
+                await refreshAdminList();
+              } catch (err) {
+                setManageStatus("Retrait impossible : " + (err.message || "erreur Supabase") + ".", "err");
+                removeBtn.disabled = false;
+              }
+            };
+            item.append(label, removeBtn);
+            adminList.append(item);
+          });
+          if (!(data || []).length) adminList.textContent = "Aucun admin enregistré.";
+        } catch (err) {
+          adminList.textContent = "Liste indisponible : " + (err.message || "erreur Supabase") + ".";
+        }
+      }
+
+      const grantBtn = document.getElementById("btn-admin-grant");
+      if (grantBtn) {
+        grantBtn.onclick = async () => {
+          if (!CLOUD_POSTS_ENABLED) return;
+          const identInput = document.getElementById("admin-new-ident");
+          const pwdInput = document.getElementById("admin-new-password");
+          const ident = identInput ? identInput.value.trim() : "";
+          if (!ident) {
+            setManageStatus("Entrez un identifiant (ex. Bourguet).", "err");
+            return;
+          }
+          grantBtn.disabled = true;
+          setManageStatus("Application des droits…");
+          try {
+            const { data, error } = await supabaseClient.rpc("admin_set_admin", {
+              p_email: ident,
+              p_password: pwdInput ? pwdInput.value : null,
+              p_grant: true
+            });
+            if (error) throw error;
+            setManageStatus(String(data || "Droits admin appliqués."));
+            if (identInput) identInput.value = "";
+            if (pwdInput) pwdInput.value = "";
+            await refreshAdminList();
+          } catch (err) {
+            setManageStatus("Impossible : " + (err.message || "erreur Supabase") + ".", "err");
+          } finally {
+            grantBtn.disabled = false;
+          }
+        };
+      }
+
       if (CLOUD_POSTS_ENABLED) {
         supabaseClient.auth.onAuthStateChange(() => {
           adminAuthCheckVersion += 1;
           authenticatedAdmin = null;
           renderAdminAuthUi();
-          setTimeout(() => { void refreshAdminAuthState(); }, 0);
+          setTimeout(() => { void refreshAdminAuthState().then(() => refreshAdminList()); }, 0);
         });
-        void refreshAdminAuthState();
+        void refreshAdminAuthState().then(() => refreshAdminList());
       } else {
         renderAdminAuthUi("Supabase est indisponible.", "err");
       }
