@@ -1038,6 +1038,79 @@
       }
     }
 
+    .search-field {
+      grid-column: 1 / -1;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box > svg {
+      position: absolute;
+      left: 14px;
+      width: 16px;
+      height: 16px;
+      color: var(--dim);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 42px 8px 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(6, 3, 14, 0.92);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .search-box input::placeholder {
+      color: var(--dim);
+      font-weight: 500;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 46, 136, 0.22), 0 0 20px rgba(255, 46, 136, 0.18);
+      background: rgba(12, 6, 26, 0.96);
+    }
+
+    .search-box input::-webkit-search-cancel-button,
+    .search-box input::-webkit-search-decoration {
+      display: none;
+      -webkit-appearance: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 46, 136, 0.14);
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .search-clear:hover {
+      background: rgba(255, 46, 136, 0.3);
+      border-color: var(--accent);
+    }
+
     .dd-wrap {
       position: relative;
       z-index: 90;
@@ -2110,8 +2183,6 @@
       background: transparent;
       box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
     }
-    .article-thumbnail[data-open-blog-title] { cursor: pointer; }
-    .article-thumbnail[data-open-blog-title]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .article-thumbnail[data-cover-deferred="true"] { background: linear-gradient(135deg, #111827, #1e293b); box-shadow: none; }
     .article-preview-copy { min-width: 0; }
     .article-preview-label {
@@ -2936,9 +3007,16 @@ html[data-theme="blue"] .sidebar {
               <option value="all">Tous les tags sélectionnés</option>
             </select>
           </div>
-          <div>
+          <div class="search-field">
             <label for="f-search">Rechercher</label>
-            <input id="f-search" type="search" placeholder="Un mot, un titre, un membre…" autocomplete="off" />
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+              </svg>
+              <input id="f-search" type="search" placeholder="Un mot, un titre, un membre…" autocomplete="off" />
+              <button type="button" class="search-clear" id="btn-search-clear" aria-label="Effacer la recherche" hidden>✕</button>
+            </div>
           </div>
         </div>
 
@@ -3307,6 +3385,27 @@ let adminAuthCheckVersion = 0;
 const deletingPostIds = new Set();
 const deletingMemberNames = new Set();
 
+// Annonces publiées ou modifiées depuis cet appareil : leur créateur peut les modifier.
+const MY_POSTS_KEY = "crof_my_posts_v1";
+const myPostIds = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(MY_POSTS_KEY) || "[]").map(String)); }
+  catch { return new Set(); }
+})();
+function markMyPost(postId) {
+  myPostIds.add(String(postId));
+  try { localStorage.setItem(MY_POSTS_KEY, JSON.stringify([...myPostIds])); } catch {}
+}
+
+// Modifications faites hors compte admin : protégées contre l'écrasement par le serveur sur cet appareil.
+const CREATOR_EDITED_KEY = "crof_creator_edited_v1";
+const creatorEditedIds = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(CREATOR_EDITED_KEY) || "[]").map(String)); }
+  catch { return new Set(); }
+})();
+function persistCreatorEditedIds() {
+  try { localStorage.setItem(CREATOR_EDITED_KEY, JSON.stringify([...creatorEditedIds])); } catch {}
+}
+
 function isAdminMembre() {
   return Boolean(authenticatedAdmin);
 }
@@ -3569,6 +3668,7 @@ async function cloudLoadPosts(latestOnly = false) {
         clearedDeletedPostIds = true;
       }
       if (byId.has(idStr)) {
+        if (!isAdminMembre() && creatorEditedIds.has(idStr)) continue;
         if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
           POSTS[byId.get(idStr)] = p;
           changed = true;
@@ -4190,12 +4290,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      state.activeBlogId = post.id;
-      state.highlightedPostId = post.id;
-      syncBlogOnlyVisibility();
-      renderBlogPage();
-      renderSidebarLists();
-
       if (launchExternal) {
         if (siteUrl) {
           window.open(siteUrl, "_blank", "noopener,noreferrer");
@@ -4204,10 +4298,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      const panel = document.getElementById("blog-page-panel");
-      if (panel) {
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      state.highlightedPostId = post.id;
+      renderFeed();
+      const target = document.querySelector(`article.post[data-id="${CSS.escape(String(post.id))}"]`);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function renderBlogPage() {
@@ -4832,6 +4926,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
       const canEditPosts = interactive && isAdminMembre();
+      const canEditThisPost = isAdminMembre() || myPostIds.has(String(p.id));
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = canEditPosts && state.openInfoForms.has(p.id);
@@ -4867,17 +4962,12 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         : "";
 
-      const blogActionBtn = interactive && !isDedicatedBlogView
-        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">${getPostFileInfo(p).href ? "Ouvrir le fichier joint →" : "Lire l’article complet →"}</button>`
-        : "";
-
       const footerRightHTML = interactive
         ? `
           <div class="post-bot-right">
             <span class="file-slot">${fileSlotHTML}</span>
-            ${blogActionBtn}
             ${canEditPosts ? `<button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>` : ""}
-            ${canEditPosts ? `<button type="button" class="btn btn-sm btn-edit-post" data-id="${esc(p.id)}" title="Modifier cette annonce">✏️ Modifier</button>` : ""}
+            ${canEditThisPost ? `<button type="button" class="btn btn-sm btn-edit-post" data-id="${esc(p.id)}" title="Modifier cette annonce">✏️ Modifier</button>` : ""}
           </div>
         `
         : `
@@ -4921,7 +5011,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         : "";
 
-const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const optimizedCover = getOptimizedArticleCover(p.id);
       const cachedDeferredCover = deferredCoverCache.get(String(p.id)) || "";
@@ -4930,14 +5019,10 @@ const summaryLine = buildOneSentenceSummary(p);
       const coverSrc = p.coverImage || optimizedCover || cachedDeferredCover || (deferredCover ? transparentPixel : thumbnailSrc);
       const isFirstScreenArticle = POSTS.indexOf(p) < 6;
       const deferredAttrs = deferredCover ? `data-cover-post-id="${esc(p.id)}" data-cover-priority="${isFirstScreenArticle ? "true" : "false"}" data-cover-deferred="true"` : "";
-      const photoHTML = `<section class="article-preview" aria-label="R&eacute;sum&eacute; de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" ${deferredAttrs} src="${esc(coverSrc)}" alt="Ouvrir l&rsquo;article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
-        <div class="article-preview-copy">
-          <span class="article-preview-label">EN BREF</span>
-          <p class="article-preview-summary">${esc(summaryLine)}</p>
-        </div>
+      const photoHTML = `<section class="article-preview" aria-label="Photo de l'annonce">
+        <img class="article-thumbnail" ${deferredAttrs} src="${esc(coverSrc)}" alt="${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
       </section>`;
-      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+      const titleClass = "post-title";
       const likeShareHTML = isDraftPreview ? "" : `
         <div class="post-actions">
           <button type="button" class="btn-like${myLikes.has(String(p.id)) ? " liked" : ""}" data-like-post="${esc(p.id)}" aria-pressed="${myLikes.has(String(p.id)) ? "true" : "false"}" title="Bravo !">
@@ -4965,13 +5050,9 @@ const summaryLine = buildOneSentenceSummary(p);
             </span>
           </div>
           ${photoHTML}
-          ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
+          ${p.titre ? `<h2 class="${titleClass}">${esc(p.titre)}</h2>` : ""}
 ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-${isDedicatedBlogView || isDraftPreview
-  ? (p.texte ? `<p class="post-body">${esc(p.texte)}</p>` : "")
-  : `
-            <button type="button" class="btn btn-sm btn-open-blog article-read-more" data-id="${esc(p.id)}">Lire l’article complet →</button>
-`}
+          ${p.texte ? `<p class="post-body">${esc(p.texte)}</p>` : ""}
           ${infosHTML}
           ${tagsHTML}
           <div class="post-bot">
@@ -5529,7 +5610,7 @@ ${isDedicatedBlogView || isDraftPreview
 
         sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
           btn.onclick = () => {
-            openBlogSiteOrPage(btn.dataset.jumpPost, { launchExternal: true });
+            openBlogSiteOrPage(btn.dataset.jumpPost, { launchExternal: false });
           };
         });
       }
@@ -5668,30 +5749,6 @@ ${isDedicatedBlogView || isDraftPreview
         };
       });
 
-      container.querySelectorAll("article.post[data-interactive='true']").forEach((card) => {
-        card.onclick = (e) => {
-          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
-            return;
-          }
-          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
-        };
-      });
-
-      container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
-        titleEl.setAttribute("role", "link");
-        titleEl.setAttribute("tabindex", "0");
-        titleEl.setAttribute("title", "Cliquer pour ouvrir le lien ou le document de l’annonce");
-        titleEl.onclick = (e) => {
-          e.stopPropagation();
-          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
-        };
-        titleEl.onkeydown = (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
-          }
-        };
-      });
 
       container.querySelectorAll(".file-open-btn, .file-link").forEach((btn) => {
         btn.onclick = (e) => {
@@ -5729,12 +5786,6 @@ ${isDedicatedBlogView || isDraftPreview
         };
       });
 
-      container.querySelectorAll(".btn-open-blog").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openBlogSiteOrPage(btn.dataset.id, { launchExternal: true });
-        };
-      });
 
       container.querySelectorAll(".btn-add-info").forEach((btn) => {
         btn.onclick = (e) => {
@@ -6444,7 +6495,7 @@ ${isDedicatedBlogView || isDraftPreview
       };
 
       const startEditPost = (postId) => {
-        if (!isAdminMembre()) return;
+        if (!isAdminMembre() && !myPostIds.has(String(postId))) return;
         const post = POSTS.find((item) => String(item.id) === String(postId));
         if (!post) return;
         state.editingPostId = post.id;
@@ -6696,7 +6747,14 @@ ${isDedicatedBlogView || isDraftPreview
           savePosts(false);
           fb.className = "create-feedback";
           fb.textContent = "Modification enregistrée, mise à jour en cours…";
-          const cloudResult = await cloudUpsertPost(updatedPost);
+          let cloudResult;
+          if (isAdminMembre()) {
+            cloudResult = await cloudUpsertPost(updatedPost);
+          } else {
+            creatorEditedIds.add(String(updatedPost.id));
+            persistCreatorEditedIds();
+            cloudResult = { ok: true, localOnly: true };
+          }
           state.editingPostId = null;
           setEditModeUi(null);
           clearComposerFields();
@@ -6709,8 +6767,13 @@ ${isDedicatedBlogView || isDraftPreview
           if (cloudResult.ok) {
             state.highlightedPostId = updatedPost.id;
             setCreateAnnonceOpen(false);
-            fb.textContent = "";
-            fb.className = "create-feedback";
+            if (cloudResult.localOnly) {
+              fb.textContent = "✅ Modification enregistrée sur cet appareil (visible ici ; connecte-toi en admin pour la partager sur le serveur).";
+              fb.className = "create-feedback ok";
+            } else {
+              fb.textContent = "";
+              fb.className = "create-feedback";
+            }
             renderFeed();
             const target = document.querySelector(`article.post[data-id="${CSS.escape(String(updatedPost.id))}"]`);
             if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -6765,6 +6828,7 @@ ${isDedicatedBlogView || isDraftPreview
         };
 
         POSTS.unshift(newPost);
+        markMyPost(newPost.id);
         state.highlightedPostId = newId;
         state.activeBlogId = null;
 
@@ -6860,14 +6924,25 @@ ${isDedicatedBlogView || isDraftPreview
       };
 
       const searchInput = document.getElementById("f-search");
+      const searchClearButton = document.getElementById("btn-search-clear");
+      const syncSearchClear = () => { searchClearButton.hidden = !searchInput.value; };
       let searchTimer = null;
       searchInput.addEventListener("input", () => {
+        syncSearchClear();
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
           state.search = searchInput.value.trim();
           renderFeed();
         }, 180);
       });
+      searchClearButton.onclick = () => {
+        clearTimeout(searchTimer);
+        searchInput.value = "";
+        state.search = "";
+        syncSearchClear();
+        renderFeed();
+        searchInput.focus();
+      };
 
       const deleteTagModeButton = document.getElementById("btn-tag-delete-mode");
       const deleteTagConfirmButton = document.getElementById("btn-tag-delete-confirm");
@@ -6912,6 +6987,7 @@ ${isDedicatedBlogView || isDraftPreview
         state.activeBlogId = null;
         state.search = "";
         document.getElementById("f-search").value = "";
+        searchClearButton.hidden = true;
         document.getElementById("f-mode").value = "any";
         setMembersDropdownOpen(false);
         renderMembersDropdown();
