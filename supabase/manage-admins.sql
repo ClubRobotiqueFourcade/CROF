@@ -115,7 +115,8 @@ begin
     if not exists (
       select 1 from public.site_admins s where s.auth_user_id = target_id
     ) then
-      insert into public.site_admins (auth_user_id) values (target_id);
+      insert into public.site_admins (auth_user_id, username_normalized)
+      values (target_id, lower(target_username));
     end if;
   else
     delete from public.site_admins where auth_user_id = target_id;
