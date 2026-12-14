@@ -2158,6 +2158,18 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
     }
     .article-thumbnail[data-cover-deferred="true"] { background: linear-gradient(135deg, #111827, #1e293b); box-shadow: none; }
+    .article-thumbnail { cursor: zoom-in; }
+    #photo-lightbox { position: fixed; inset: 0; z-index: 2000; background: rgba(4, 6, 16, .92); display: flex; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out; }
+    #photo-lightbox[hidden] { display: none; }
+    #photo-lightbox img { max-width: 100%; max-height: 92vh; border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .65), 0 0 46px rgba(255, 46, 136, .28); animation: lightbox-in .22s ease; }
+    @keyframes lightbox-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+    .lightbox-close { position: absolute; top: 16px; right: 18px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 46, 136, .5); background: rgba(255, 46, 136, .14); color: #fff; font-size: 1.1rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .2s, transform .2s; }
+    .lightbox-close:hover { background: rgba(255, 46, 136, .32); transform: scale(1.08); }
+    #btn-back-top { position: fixed; right: 18px; bottom: 18px; z-index: 1500; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255, 46, 136, .45); background: linear-gradient(135deg, #ff2e88, #ff7a2f); color: #fff; font-size: 1.25rem; font-weight: 800; cursor: pointer; box-shadow: 0 10px 26px rgba(255, 46, 136, .4); display: flex; align-items: center; justify-content: center; transition: transform .2s, box-shadow .2s; }
+    #btn-back-top:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(255, 46, 136, .5); }
+    #btn-back-top[hidden] { display: none; }
+    .admin-disclose { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 10px; margin-top: 6px; border-radius: 11px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: .85rem; font-weight: 800; cursor: pointer; transition: background .2s; }
+    .admin-disclose:hover { background: rgba(255, 46, 136, .14); }
     @media (max-width: 560px) {
       .article-preview { grid-template-columns: 1fr; gap: 10px; }
       .article-thumbnail { max-height: 190px; }
@@ -2649,19 +2661,21 @@ html[data-theme="blue"] .sidebar {
             </div>
 
             <div class="profile-delete-box" id="admin-auth-box">
-              <strong>Administration</strong>
-              <form class="admin-auth-form" id="admin-login-form">
-                <label for="admin-email">Courriel du compte admin Supabase</label>
-                <input type="email" id="admin-email" autocomplete="username" required>
-                <label for="admin-password">Mot de passe</label>
-                <input type="password" id="admin-password" autocomplete="current-password" required>
-                <button type="submit" class="btn btn-sm" id="btn-admin-login">Connexion admin</button>
-              </form>
-              <div class="admin-session-row" id="admin-session-panel" hidden>
-                <span id="admin-session-label"></span>
-                <button type="button" class="btn btn-sm" id="btn-admin-logout">Déconnexion</button>
+              <button type="button" class="admin-disclose" id="btn-admin-disclose" aria-expanded="false" aria-controls="admin-auth-content">🔒 Administration</button>
+              <div id="admin-auth-content" hidden>
+                <form class="admin-auth-form" id="admin-login-form">
+                  <label for="admin-email">Courriel du compte admin Supabase</label>
+                  <input type="email" id="admin-email" autocomplete="username" required>
+                  <label for="admin-password">Mot de passe</label>
+                  <input type="password" id="admin-password" autocomplete="current-password" required>
+                  <button type="submit" class="btn btn-sm" id="btn-admin-login">Connexion admin</button>
+                </form>
+                <div class="admin-session-row" id="admin-session-panel" hidden>
+                  <span id="admin-session-label"></span>
+                  <button type="button" class="btn btn-sm" id="btn-admin-logout">Déconnexion</button>
+                </div>
+                <div class="profile-delete-status" id="admin-auth-status" role="status" aria-live="polite"></div>
               </div>
-              <div class="profile-delete-status" id="admin-auth-status" role="status" aria-live="polite"></div>
             </div>
 
             <div class="profile-delete-box" id="profile-post-delete-box" hidden>
@@ -4388,8 +4402,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const sessionPanel = document.getElementById("admin-session-panel");
       const sessionLabel = document.getElementById("admin-session-label");
       const status = document.getElementById("admin-auth-status");
+      const adminContent = document.getElementById("admin-auth-content");
+      const adminDisclose = document.getElementById("btn-admin-disclose");
       if (loginForm) loginForm.hidden = Boolean(authenticatedAdmin);
       if (sessionPanel) sessionPanel.hidden = !authenticatedAdmin;
+      if (adminContent) adminContent.hidden = !authenticatedAdmin;
+      if (adminDisclose) adminDisclose.setAttribute("aria-expanded", String(Boolean(authenticatedAdmin)));
       if (sessionLabel && authenticatedAdmin) sessionLabel.textContent = "Session active";
       if (status) {
         status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
@@ -5549,6 +5567,47 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       });
     }
 
+    document.addEventListener("DOMContentLoaded", () => {
+      const lightbox = document.getElementById("photo-lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      function openPhotoLightbox(src, alt) {
+        if (!lightbox || !lightboxImg || !src || src.startsWith("data:image/gif") || src.startsWith("data:image/svg")) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || "Photo agrandie de l'annonce";
+        lightbox.hidden = false;
+        document.body.style.overflow = "hidden";
+      }
+      function closePhotoLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        lightboxImg.removeAttribute("src");
+        document.body.style.overflow = "";
+      }
+      if (lightbox) {
+        lightbox.addEventListener("click", (e) => {
+          if (e.target === lightbox || (e.target.closest && e.target.closest("#btn-lightbox-close"))) closePhotoLightbox();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closePhotoLightbox();
+        });
+        document.addEventListener("click", (e) => {
+          const img = e.target && e.target.closest ? e.target.closest(".article-thumbnail") : null;
+          if (!img) return;
+          const src = img.currentSrc || img.src;
+          if (!src || src.startsWith("data:image/gif") || src.startsWith("data:image/svg")) return;
+          e.stopPropagation();
+          openPhotoLightbox(src, img.alt);
+        }, true);
+      }
+      const backTopBtn = document.getElementById("btn-back-top");
+      if (backTopBtn) {
+        const updateBackTop = () => { backTopBtn.hidden = window.scrollY < 600; };
+        window.addEventListener("scroll", updateBackTop, { passive: true });
+        updateBackTop();
+        backTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
     function bindFeedOrPageEvents(container) {
       const today = getLocalToday();
 
@@ -6012,6 +6071,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
     document.addEventListener("DOMContentLoaded", () => {
       renderProfileDeleteSelect();
+      const adminDiscloseBtn = document.getElementById("btn-admin-disclose");
+      const adminAuthContent = document.getElementById("admin-auth-content");
+      if (adminDiscloseBtn && adminAuthContent) {
+        adminDiscloseBtn.addEventListener("click", () => {
+          const willShow = adminAuthContent.hidden;
+          adminAuthContent.hidden = !willShow;
+          adminDiscloseBtn.setAttribute("aria-expanded", String(willShow));
+        });
+      }
       const adminLoginForm = document.getElementById("admin-login-form");
       adminLoginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -6857,5 +6925,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       window.addEventListener("beforeunload", revokeAllBlobUrls);
     });
   </script>
+  <div id="photo-lightbox" hidden>
+    <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
+    <img id="lightbox-img" alt="Photo agrandie de l'annonce" />
+  </div>
+  <button type="button" id="btn-back-top" hidden aria-label="Retour en haut de la page" title="Retour en haut">&uarr;</button>
 </body>
 </html>
