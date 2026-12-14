@@ -3954,6 +3954,16 @@ document.addEventListener("DOMContentLoaded", () => {
     })();
     const likeCounts = new Map();
     const myLikes = new Set();
+    const PENDING_LIKES_KEY = "crof_pending_likes_v1";
+    const pendingLikes = (() => {
+      try { return new Set(JSON.parse(localStorage.getItem(PENDING_LIKES_KEY) || "[]")); }
+      catch (_) { return new Set(); }
+    })();
+    let likesRetryCount = 0;
+
+    function persistPendingLikes() {
+      try { localStorage.setItem(PENDING_LIKES_KEY, JSON.stringify([...pendingLikes])); } catch (_) {}
+    }
 
     const state = {
       profileName: initialProfile.name,
@@ -5830,6 +5840,29 @@ ${isDedicatedBlogView || isDraftPreview
       });
     }
 
+    async function flushPendingLikes() {
+      if (!CLOUD_POSTS_ENABLED || !pendingLikes.size) return;
+      for (const id of [...pendingLikes]) {
+        try {
+          const { error } = await supabaseClient.from("post_likes").insert({ post_id: id, voter_id: voterId });
+          if (error) throw error;
+          pendingLikes.delete(id);
+          persistPendingLikes();
+          likeCounts.set(id, (likeCounts.get(id) || 0) + 1);
+        } catch (error) {
+          const code = error?.code || "";
+          if (code === "23505") {
+            pendingLikes.delete(id);
+            persistPendingLikes();
+          } else {
+            console.warn("Resynchronisation d'un like impossible :", error?.message || error);
+            break;
+          }
+        }
+      }
+      updateLikeBadges();
+    }
+
     async function loadLikes() {
       if (!CLOUD_POSTS_ENABLED) return;
       try {
@@ -5841,9 +5874,15 @@ ${isDedicatedBlogView || isDraftPreview
           likeCounts.set(row.post_id, (likeCounts.get(row.post_id) || 0) + 1);
           if (row.voter_id === voterId) myLikes.add(row.post_id);
         }
+        likesRetryCount = 0;
         updateLikeBadges();
+        void flushPendingLikes();
       } catch (error) {
         console.warn("Chargement des likes impossible :", error?.message || error);
+        if (likesRetryCount < 3) {
+          likesRetryCount += 1;
+          setTimeout(() => void loadLikes(), 15000 * likesRetryCount);
+        }
       }
     }
 
@@ -5866,6 +5905,8 @@ ${isDedicatedBlogView || isDraftPreview
         } else {
           const { error } = await supabaseClient.from("post_likes").insert({ post_id: id, voter_id: voterId });
           if (error) throw error;
+          pendingLikes.delete(id);
+          persistPendingLikes();
         }
       } catch (error) {
         console.warn("Like impossible :", error?.message || error);
@@ -5873,10 +5914,11 @@ ${isDedicatedBlogView || isDraftPreview
           myLikes.add(id);
           likeCounts.set(id, (likeCounts.get(id) || 0) + 1);
         } else {
-          myLikes.delete(id);
-          likeCounts.set(id, Math.max(0, (likeCounts.get(id) || 1) - 1));
+          pendingLikes.add(id);
+          persistPendingLikes();
         }
         updateLikeBadges();
+        void loadLikes();
       }
     }
 
