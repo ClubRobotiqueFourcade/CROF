@@ -2745,7 +2745,7 @@ html[data-theme="blue"] .sidebar {
           <article class="panel help-step"><h3>1. Ouvre le formulaire</h3><p>Clique sur &laquo; + Nouvelle annonce &raquo; en haut de la page.</p></article>
           <article class="panel help-step"><h3>2. Indique le membre</h3><p>Saisis ton nom de membre. La date de publication est facultative.</p></article>
           <article class="panel help-step"><h3>3. Pr&eacute;sente ton annonce</h3><p>Ajoute un titre et une phrase courte pour r&eacute;sumer le sujet. Le sujet est obligatoire.</p></article>
-          <article class="panel help-step"><h3>4. Ajoute une photo</h3><p>Choisis la photo de pr&eacute;sentation de l&rsquo;annonce (3 Mo maximum).</p></article>
+          <article class="panel help-step"><h3>4. Ajoute une photo</h3><p>Choisis la photo de pr&eacute;sentation de l&rsquo;annonce (3 Mo maximum). Elle est compress&eacute;e automatiquement pour un chargement rapide.</p></article>
           <article class="panel help-step"><h3>5. Choisis les tags</h3><p>S&eacute;lectionne entre 1 et 5 tags pour classer l&rsquo;annonce.</p></article>
           <article class="panel help-step"><h3>6. Ajoute un document si besoin</h3><p>Tu peux joindre un PDF ou un autre fichier. C&rsquo;est facultatif (1,5 Mo maximum).</p></article>
           <article class="panel help-step"><h3>7. V&eacute;rifie et publie</h3><p>Relis l&rsquo;aper&ccedil;u en direct, clique sur &laquo; Publier l&rsquo;annonce &raquo; et attends la confirmation.</p></article>
@@ -2868,7 +2868,7 @@ html[data-theme="blue"] .sidebar {
             <div class="step-header"><span class="step-label"><span class="step-num">3</span>Photo d’introduction</span><span class="field-hint">Choisis la photo qui présentera ton annonce</span></div>
             <label for="a-cover">Photo de présentation *</label><input id="a-cover" type="file" accept="image/*" />
             <div class="file-meta-row"><span class="file-meta-name" id="a-cover-label">Aucune photo sélectionnée</span><button type="button" class="link-clear" id="btn-clear-cover" hidden>Retirer</button></div>
-            <span class="field-hint">Photo jusqu’à 3 Mo.</span>
+            <span class="field-hint">Photo jusqu’à 3 Mo — compressée automatiquement.</span>
           </div>
 
           <div class="composer-step">
@@ -3815,6 +3815,44 @@ document.addEventListener("DOMContentLoaded", () => {
         reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
         reader.onerror = () => resolve("");
         reader.readAsDataURL(file);
+      });
+    }
+
+    // Compresse une photo : 1600 px maximum, réencodée en WebP (ou JPEG).
+    function compressImageFile(file, maxDim = 1600, quality = 0.82) {
+      return new Promise((resolve) => {
+        const finishFallback = () => { readFileAsDataUrl(file, MAX_COVER_FILE_BYTES).then(resolve); };
+        if (!file || !file.type.startsWith("image/")) { resolve(""); return; }
+        let objectUrl = "";
+        try { objectUrl = URL.createObjectURL(file); } catch { finishFallback(); return; }
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          try {
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            if (scale >= 1 && file.size <= 350 * 1024) { finishFallback(); return; }
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext("2d");
+            if (file.type !== "image/png") {
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL("image/webp", quality);
+            if (!dataUrl.startsWith("data:image/webp")) {
+              if (file.type === "image/png") { finishFallback(); return; }
+              dataUrl = canvas.toDataURL("image/jpeg", quality);
+            }
+            resolve(dataUrl);
+          } catch (error) {
+            console.warn("Compression photo impossible, fichier original conservé :", error);
+            finishFallback();
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(objectUrl); finishFallback(); };
+        img.src = objectUrl;
       });
     }
 
@@ -6246,8 +6284,18 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (f && !f.type.startsWith("image/")) { coverInput.value = ""; return; }
         if (f && f.size > MAX_COVER_FILE_BYTES) { coverInput.value = ""; fb.className = "create-feedback err"; fb.textContent = "La photo doit faire moins de 3 Mo."; return; }
         state.draftCoverFile = f;
-        draftCoverDataUrl = f ? await readFileAsDataUrl(f, MAX_COVER_FILE_BYTES) : "";
-        coverLabel.textContent = f ? f.name : "Aucune photo sélectionnée";
+        if (f) {
+          draftCoverDataUrl = await compressImageFile(f);
+          if (!draftCoverDataUrl) draftCoverDataUrl = await readFileAsDataUrl(f, MAX_COVER_FILE_BYTES);
+          const originalKo = Math.max(1, Math.round(f.size / 1024));
+          const compressedKo = Math.max(1, Math.round((draftCoverDataUrl.length * 0.75) / 1024));
+          coverLabel.textContent = compressedKo < originalKo
+            ? `${f.name} — compressée : ${originalKo} Ko → ${compressedKo} Ko`
+            : f.name;
+        } else {
+          draftCoverDataUrl = "";
+          coverLabel.textContent = "Aucune photo sélectionnée";
+        }
         clearCoverBtn.hidden = !f;
         renderActuPreview();
       });
