@@ -3896,6 +3896,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const initialProfile = loadProfile();
     const CUSTOM_TAG_POOL_KEY = "crof_custom_tags_v1";
+    const DELETED_TAGS_KEY = "crof_deleted_tags_v1";
 
     const state = {
       profileName: initialProfile.name,
@@ -3911,6 +3912,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tagToDelete: null,
       hiddenFilterTags: new Set(),
       customTagPool: new Set(),
+      deletedTags: new Set(),
       openInfoForms: new Set(),
       highlightedPostId: null,
       draftCoverFile: null,
@@ -3925,6 +3927,10 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const savedCustomTags = JSON.parse(localStorage.getItem(CUSTOM_TAG_POOL_KEY) || "[]");
       if (Array.isArray(savedCustomTags)) state.customTagPool = new Set(savedCustomTags.map(tag => String(tag || "").trim().toLowerCase().replace(/^#+/, "")).filter(Boolean));
+    } catch (_) {}
+    try {
+      const savedDeletedTags = JSON.parse(localStorage.getItem(DELETED_TAGS_KEY) || "[]");
+      if (Array.isArray(savedDeletedTags)) state.deletedTags = new Set(savedDeletedTags.map(tag => String(tag || "").trim().toLowerCase().replace(/^#+/, "")).filter(Boolean));
     } catch (_) {}
 
     const esc = (s) => {
@@ -4912,7 +4918,9 @@ ${isDedicatedBlogView || isDraftPreview
     function renderDraftTagPicker() {
       const poolEl = document.getElementById("a-tag-pool");
       const counterEl = document.getElementById("a-tag-counter");
-      const allAvailable = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])].sort((a, b) =>
+      const allAvailable = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])]
+        .filter((tag) => !state.deletedTags.has(tag))
+        .sort((a, b) =>
         a.localeCompare(b, "fr")
       );
 
@@ -4928,7 +4936,7 @@ ${isDedicatedBlogView || isDraftPreview
       poolEl.innerHTML = allAvailable
         .map((tag) => {
           const isOn = state.draftTags.has(tag);
-          const disabled = !isOn && count >= 5 ? "disabled" : "";
+          const disabled = !state.poolDeletionMode && !isOn && count >= 5 ? "disabled" : "";
           const deleteClass = state.poolDeletionMode ? " pool-delete" : "";
           const onClass = state.poolDeletionMode ? "" : (isOn ? "on" : "");
           const title = state.poolDeletionMode ? `Supprimer #${tag} de la liste` : (isOn ? `Retirer #${tag} de l'annonce` : `Affecter #${tag} a l'annonce`);
@@ -4955,14 +4963,17 @@ ${isDedicatedBlogView || isDraftPreview
     }
 
     function removeTagFromPool(tag) {
-      const clean = String(tag || "").trim();
+      const clean = String(tag || "").trim().toLowerCase().replace(/^#+/, "");
       if (!clean) return;
       if (!window.confirm(`Supprimer #${clean} de la liste des tags ? Les annonces deja publiees ne seront pas modifiees.`)) return;
+      state.deletedTags.add(clean);
+      try { localStorage.setItem(DELETED_TAGS_KEY, JSON.stringify([...state.deletedTags])); } catch (_) {}
       state.customTagPool.delete(clean);
       try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
       state.draftTags.delete(clean);
       renderDraftTagPicker();
       renderTagsBar();
+      renderFeed();
       renderActuPreview();
     }
 
@@ -5491,6 +5502,7 @@ ${isDedicatedBlogView || isDraftPreview
       const picked = document.getElementById("tags-picked");
       const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])]
         .filter(tag => !state.hiddenFilterTags.has(String(tag).trim().toLocaleLowerCase("fr")))
+        .filter(tag => !state.deletedTags.has(String(tag || "").trim().toLowerCase().replace(/^#+/, "")))
         .sort((a, b) => a.localeCompare(b, "fr"));
 
       for (const t of [...state.tags]) {
@@ -6213,6 +6225,9 @@ ${isDedicatedBlogView || isDraftPreview
       const addCustomTag = () => {
         const clean = normalizeTag(newTagInput.value);
         if (!clean) return;
+        if (state.deletedTags.delete(clean)) {
+          try { localStorage.setItem(DELETED_TAGS_KEY, JSON.stringify([...state.deletedTags])); } catch (_) {}
+        }
         state.customTagPool.add(clean);
         try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
         if (!state.draftTags.has(clean) && state.draftTags.size < 5) {
