@@ -2180,11 +2180,11 @@
 
     .app-shell.help-page-only { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
     .app-shell.help-page-only > .sidebar,
-    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel) { display: none !important; }
+    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel):not(#admin-help-panel) { display: none !important; }
 
     .app-shell.help-page-only { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
     .app-shell.help-page-only > .sidebar,
-    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel) { display: none !important; }
+    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel):not(#admin-help-panel) { display: none !important; }
 
   .post-photo img {
   display: block;
