@@ -3296,44 +3296,6 @@ html[data-theme="blue"] .sidebar {
       });
     }
 
-    function createRoboticsDemoArticle() {
-      return {
-        id: "robotique-atelier-decouverte-2026",
-        date: "2026-12-07",
-        titre: "Dans les coulisses de notre atelier robotique",
-        sujet: "Comment naît un robot : mécanique, électronique, programmation et essais.",
-        membre: "Club Robotique",
-        tags: ["robotique", "atelier", "electronique", "programmation", "3D"],
-        texte: "Bienvenue dans notre atelier ! Un robot est le résultat du travail de toute une équipe. Nous commençons par imaginer sa mission, puis nous concevons son châssis, installons ses moteurs et ses capteurs, avant de programmer ses déplacements. Chaque étape demande de la précision, de la créativité et beaucoup de tests. Voici un aperçu des éléments qui donnent vie à nos machines.",
-        fichier: "",
-        infos: [],
-        coverImage: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1400&q=85",
-        gallery: [
-          {
-            heading: "1. Concevoir la structure",
-            text: "Le châssis est le squelette du robot. Il doit être assez solide pour supporter les composants, tout en restant léger pour faciliter les déplacements. La conception 3D permet de tester les formes et de préparer les pièces avant leur fabrication.",
-            image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=85",
-            alt: "Travail de conception et de prototypage en atelier",
-            caption: "La conception et le prototypage permettent de passer de l'idée à une pièce réelle."
-          },
-          {
-            heading: "2. Installer l'électronique",
-            text: "Les moteurs assurent le mouvement, tandis que les capteurs donnent des informations au robot. La carte électronique relie ces éléments et distribue les commandes. Un câblage propre et bien repéré facilite les réglages et le dépannage.",
-            image: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=85",
-            alt: "Composants électroniques et travail technique",
-            caption: "Moteurs, capteurs et carte de commande travaillent ensemble."
-          },
-          {
-            heading: "3. Programmer et tester",
-            text: "Le programme transforme une consigne en actions : avancer, tourner, détecter un obstacle ou s'arrêter. Les essais servent à mesurer les résultats, repérer les erreurs et améliorer progressivement le comportement du robot.",
-            image: "https://images.unsplash.com/photo-1535378620166-273708d44e4c?auto=format&fit=crop&w=1200&q=85",
-            alt: "Robot en phase de test",
-            caption: "Chaque essai aide l'équipe à rendre le robot plus fiable."
-          }
-        ]
-      };
-    }
-
     function createArthurPdfArticle() {
       return {
         id: "arthur-fast-eurobot-junior-2027",
@@ -3354,16 +3316,11 @@ html[data-theme="blue"] .sidebar {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw === null ? [] : JSON.parse(raw);
-        const cleaned = sanitizeStoredPosts(parsed);
-        const demoId = "robotique-atelier-decouverte-2026";
-        const demoAdded = !deletedPostIds.has(demoId) &&
-          !cleaned.some((p) => String(p.id) === demoId);
-        if (demoAdded) cleaned.unshift(createRoboticsDemoArticle());
-        if (!localStorage.getItem(demoFlag)) {
+        let cleaned = sanitizeStoredPosts(parsed);
+        cleaned = cleaned.filter((p) => String(p.id) !== DEMO_POST_ID);
+        if (!localStorage.getItem(demoFlag) || (Array.isArray(parsed) && cleaned.length !== parsed.length)) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
           localStorage.setItem(demoFlag, "1");
-        } else if (demoAdded || (Array.isArray(parsed) && cleaned.length !== parsed.length)) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
         }
         if (!localStorage.getItem(arthurPdfFlag)) {
           if (!cleaned.some((p) => String(p.id) === "arthur-fast-eurobot-junior-2027")) {
@@ -3377,6 +3334,7 @@ html[data-theme="blue"] .sidebar {
         return [];
       }
     }
+    const DEMO_POST_ID = "robotique-atelier-decouverte-2026";
     const POSTS = sortPostsNewestFirst(loadInitialPosts());// ===== Synchronisation des annonces via Supabase =====
 const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
 let cloudSyncTimer = null;
@@ -3662,6 +3620,7 @@ async function cloudLoadPosts(latestOnly = false) {
     const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
     for (const p of cloud) {
       const idStr = String(p.id);
+      if (idStr === DEMO_POST_ID) continue;
       if (deletedPostIds.has(idStr)) {
         if (deletingPostIds.has(idStr)) continue;
         deletedPostIds.delete(idStr);
@@ -4115,6 +4074,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
+    const canDeviceEditPost = (post) => {
+      if (myPostIds.has(String(post.id))) return true;
+      const membre = getMembre(post).trim().toLowerCase();
+      const profile = String(state.profileName || "").trim().toLowerCase();
+      return Boolean(membre && profile && membre === profile);
+    };
 
     function formatFileSize(bytes) {
       if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
@@ -4926,7 +4891,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
       const canEditPosts = interactive && isAdminMembre();
-      const canEditThisPost = isAdminMembre() || myPostIds.has(String(p.id));
+      const canEditThisPost = isAdminMembre() || canDeviceEditPost(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = canEditPosts && state.openInfoForms.has(p.id);
@@ -5750,6 +5715,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       });
 
 
+      container.querySelectorAll("article.post[data-interactive='true']").forEach((card) => {
+        card.onclick = (e) => {
+          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
+            return;
+          }
+          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
+        };
+      });
+
       container.querySelectorAll(".file-open-btn, .file-link").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
@@ -6495,9 +6469,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       };
 
       const startEditPost = (postId) => {
-        if (!isAdminMembre() && !myPostIds.has(String(postId))) return;
         const post = POSTS.find((item) => String(item.id) === String(postId));
         if (!post) return;
+        if (!isAdminMembre() && !canDeviceEditPost(post)) return;
         state.editingPostId = post.id;
         editAttachmentKept = Boolean(post.fichier && post.fichier.dataUrl);
         document.getElementById("a-membre").value = post.membre || state.profileName || "";
