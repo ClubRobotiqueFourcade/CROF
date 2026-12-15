@@ -4042,8 +4042,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
               autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)). Enregistr\u00e9e sur cet appareil.`);
           } catch (error) {
-            const reason = aiFriendlyError(error?.message || error);
-            autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l\u2019ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
+            const rawText = String(error?.message || error);
+            const reason = aiFriendlyError(rawText);
+            if (/HTTP 429/.test(rawText)) {
+              try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google : quota momentan\u00e9ment atteint (plan gratuit). Attendez une minute puis lancez votre g\u00e9n\u00e9ration, elle fonctionnera. Cl\u00e9 enregistr\u00e9e sur cet appareil.`);
+            } else if (/API key not valid/i.test(rawText)) {
+              autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l\u2019ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
+            } else {
+              autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. R\u00e9essayez dans quelques instants, ou cliquez \u00ab Effacer \u00bb puis recollez la cl\u00e9 depuis aistudio.google.com/apikey.`);
+            }
           }
           btnAiKeyTest.disabled = false;
         });
