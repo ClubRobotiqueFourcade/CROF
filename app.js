@@ -3956,20 +3956,25 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       };
 
       function draftLocalAnnouncement(topic) {
+        const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
         const cleanTopic = String(topic || "").replace(/\s+/g, " ").trim();
         const sentences = cleanTopic.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
         const firstSentence = sentences[0] || cleanTopic;
         const details = sentences.slice(1);
         const titleRaw = firstSentence.replace(/[.!?]+$/, "");
         const titre = ((titleRaw.length > 70 ? `${titleRaw.slice(0, 67).trim()}\u2026` : titleRaw)).replace(/^./, (c) => c.toUpperCase());
-        const sujetSource = details[0] || `Le club vous pr\u00e9sente : ${titleRaw.charAt(0).toLowerCase()}${titleRaw.slice(1)}`;
+        const sujetSource = details[0] || `Le club vous raconte : ${lcFirst(titleRaw)}`;
         const sujet = sujetSource.replace(/[.!?]*$/, ".").slice(0, 150);
+        const connectors = ["\u00c0 noter :", "C\u00f4t\u00e9 club,", "Au programme aussi,", "Bon \u00e0 savoir :"];
+        const detailLines = details.map((d, i) => `${connectors[i % connectors.length]} ${lcFirst(d).replace(/[.!?]*$/, ".")}`);
         const paragraphs = [
-          `Voici les derni\u00e8res nouvelles du club : ${firstSentence.charAt(0).toLowerCase()}${firstSentence.slice(1)}.`,
-          details.length ? details.map((d) => `\u2022 ${d}`).join("\n") : "",
-          "Vos questions et vos id\u00e9es sont les bienvenues : parlez-en aux animateurs ou aux membres du bureau."
-        ].filter(Boolean);
-        const texte = paragraphs.join("\n\n");
+          `Nouvelle actualit\u00e9 du CROF : ${lcFirst(firstSentence).replace(/[.!?]*$/, ".")}`,
+          detailLines.length
+            ? detailLines.join(" ")
+            : `Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(titleRaw)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`,
+          "Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues."
+        ];
+        const texte = paragraphs.filter(Boolean).join("\n\n");
         const words = normalizeSearch(cleanTopic).split(/\s+/).filter((w) => w.length >= 4);
         const existingTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])];
         const picked = existingTags.filter((tag) => words.some((w) => String(tag).toLowerCase().includes(w))).slice(0, 3);
@@ -4006,7 +4011,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return parsed;
       }
 
-      const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "être", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apr\u00e8s", "avant", "pendant", "atelier", "annonce"]);
+      const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "etre", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apres", "avant", "pendant", "atelier", "annonce", "aussi", "mais"]);
 
       function deriveAiImageKeyword(topic) {
         const words = normalizeSearch(String(topic || "")).split(/\s+/)
@@ -4050,7 +4055,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
       }
 
-      function makeAiCoverFile(title, photoImg) {
+      function makeAiCoverFiles(title, photoImg) {
         return new Promise((resolve) => {
           const canvas = document.createElement("canvas");
           canvas.width = 1200;
@@ -4112,8 +4117,17 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
           if (line && lineY <= 550) ctx.fillText(line, 70, lineY);
-          canvas.toBlob((blob) => {
-            resolve(blob ? new File([blob], "annonce-ia.png", { type: "image/png" }) : null);
+          canvas.toBlob((coverBlob) => {
+            canvas.toBlob((attachmentBlob) => {
+              let attachment = null;
+              if (attachmentBlob && attachmentBlob.size <= MAX_PERSIST_FILE_BYTES) {
+                attachment = new File([attachmentBlob], "photo-annonce.jpg", { type: "image/jpeg" });
+              }
+              resolve({
+                cover: coverBlob ? new File([coverBlob], "annonce-ia.png", { type: "image/png" }) : null,
+                attachment
+              });
+            }, "image/jpeg", 0.82);
           }, "image/png");
         });
       }
@@ -4172,20 +4186,30 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus("Recherche d\u2019une photo illustrant le th\u00e8me\u2026");
           const imageKeyword = String(draft.image_mot || "").trim() || deriveAiImageKeyword(topic);
           const coverPhoto = await fetchAiCoverPhoto(imageKeyword);
-          const coverFile = await makeAiCoverFile(titre, coverPhoto);
-          if (coverFile) {
+          const aiCover = await makeAiCoverFiles(titre, coverPhoto);
+          if (aiCover.cover) {
             const coverInputElement = document.getElementById("a-cover");
             if (coverInputElement) {
               const transfer = new DataTransfer();
-              transfer.items.add(coverFile);
+              transfer.items.add(aiCover.cover);
               coverInputElement.files = transfer.files;
               coverInputElement.dispatchEvent(new Event("change", { bubbles: true }));
-              await new Promise((resolve) => setTimeout(resolve, 900));
+              await new Promise((resolve) => setTimeout(resolve, 1200));
+            }
+          }
+          if (aiCover.attachment) {
+            const attachmentInputElement = document.getElementById("a-attachment");
+            if (attachmentInputElement) {
+              const attachmentTransfer = new DataTransfer();
+              attachmentTransfer.items.add(aiCover.attachment);
+              attachmentInputElement.files = attachmentTransfer.files;
+              attachmentInputElement.dispatchEvent(new Event("change", { bubbles: true }));
+              await new Promise((resolve) => setTimeout(resolve, 800));
             }
           }
 
           setAiStatus(coverPhoto
-            ? "Annonce r\u00e9dig\u00e9e avec photo, publication en cours\u2026"
+            ? "Annonce, photo et fichier pr\u00eats, publication en cours\u2026"
             : "Annonce r\u00e9dig\u00e9e (pas de photo trouv\u00e9e), publication en cours\u2026");
           setCreateAnnonceOpen(true);
           closeAiAssist();
