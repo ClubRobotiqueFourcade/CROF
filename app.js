@@ -629,6 +629,7 @@ async function cloudLoadPosts(latestOnly = false) {
       catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
     }
     if (!latestOnly) scheduleCloudPostsSync();
+    void prefetchPostAttachments();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
   finally {
     cloudLoadInFlight = false;
@@ -1184,7 +1185,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const attachmentUrlCache = new Map();
-    const ATTACHMENT_URL_CACHE_LIMIT = 8;
+    const ATTACHMENT_URL_CACHE_LIMIT = 12;
+
+    let attachmentPrefetchInFlight = false;
+    async function prefetchPostAttachments() {
+      if (!CLOUD_POSTS_ENABLED || attachmentPrefetchInFlight) return;
+      attachmentPrefetchInFlight = true;
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        for (const post of POSTS) {
+          const postId = String(post.id || "");
+          if (!postId || attachmentUrlCache.has(postId)) continue;
+          const info = getPostFileInfo(post);
+          if (!info.name || info.href) continue;
+          try {
+            const { data, error } = await supabaseClient.rpc("get_post_attachment", { p_post_id: postId });
+            if (error) continue;
+            const attachment = typeof data === "string" ? JSON.parse(data) : data;
+            const href = attachment?.dataUrl || attachment?.href || attachment?.url || "";
+            if (href && href.startsWith("data:")) {
+              cacheAttachmentUrl(postId, URL.createObjectURL(dataUrlToBlob(href)));
+            }
+          } catch (prefetchError) {
+            console.warn("Préchargement du fichier joint impossible :", prefetchError);
+          }
+        }
+      } finally {
+        attachmentPrefetchInFlight = false;
+      }
+    }
 
     function cacheAttachmentUrl(postId, url) {
       if (attachmentUrlCache.has(postId)) attachmentUrlCache.delete(postId);
