@@ -177,7 +177,7 @@
       </section>
 
       <section class="panel dedicated-page-panel drawer" id="ai-assist-panel" aria-label="Assistant IA de rédaction">
-        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Assistant IA</span><h2 class="member-page-title">Rédiger une annonce avec l’assistant</h2><p class="member-page-sub">Décrivez le contenu : l’assistant rédige le titre, le sujet et le texte, choisit les tags, trouve la photo du thème, l’attache comme fichier qui s’ouvre directement au clic sur l’article, et publie le tout automatiquement.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-ai-assist">&larr; Retour au site</button></div></div>
+        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Assistant IA</span><h2 class="member-page-title">Rédiger une annonce avec l’assistant</h2><p class="member-page-sub">Donnez le thème : l’assistant rédige l’article complet tout seul, le met en forme dans un PDF joint à l’annonce (qui s’ouvre directement au clic sur l’article), choisit les tags, trouve la photo du thème et publie le tout automatiquement.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-ai-assist">&larr; Retour au site</button></div></div>
         <div class="member-page-cards annonce-help-steps">
           <article class="panel help-step"><h3>1. Décrivez le contenu</h3><p>Écrivez en quelques phrases ce qui doit figurer dans l’annonce (faits, dates, détails). Pas besoin de bien rédiger&nbsp;: l’assistant s’en charge.</p><textarea id="ai-topic" rows="4" style="width:100%;margin-top:6px;" placeholder="Exemple&nbsp;: vendredi on a testé le nouveau châssis du robot, la télécommande fonctionne bien, prochain essai samedi au local."></textarea></article>
           <article class="panel help-step"><h3>2. Clé API Mistral (optionnelle)</h3><p>Sans clé, l’annonce est rédigée par le moteur intégré du site. Avec une clé API Mistral personnelle (<strong>console.mistral.ai</strong>), la rédaction est faite par l’IA Mistral. La clé reste stockée sur cet appareil uniquement.</p><input type="password" id="ai-api-key" autocomplete="off" style="width:100%;margin-top:6px;" placeholder="Clé API Mistral (optionnel)" /></article>
@@ -420,7 +420,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261214-9"></script>
+<script src="app.js?v=20261214-10"></script>
   <div id="photo-lightbox" hidden>
     <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
     <img id="lightbox-img" alt="Photo agrandie de l'annonce" />

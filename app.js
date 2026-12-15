@@ -3969,9 +3969,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const detailLines = details.map((d, i) => `${connectors[i % connectors.length]} ${lcFirst(d).replace(/[.!?]*$/, ".")}`);
         const paragraphs = [
           `Nouvelle actualit\u00e9 du CROF : ${lcFirst(firstSentence).replace(/[.!?]*$/, ".")}`,
-          detailLines.length
-            ? detailLines.join(" ")
-            : `Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(titleRaw)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`,
+          ...(detailLines.length ? detailLines : [`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(titleRaw)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`]),
           "Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues."
         ];
         const texte = paragraphs.filter(Boolean).join("\n\n");
@@ -3997,7 +3995,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             temperature: 0.7,
             messages: [
               { role: "system", content: "Tu r\u00e9diges des annonces courtes, claires et chaleureuses pour le CROF, un club de robotique. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
-              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "2 \u00e0 4 paragraphes courts et vivants, ton chaleureux", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mot": "un ou deux mots simples, en fran\u00e7ais, d\u00e9crivant une photo qui illustre le th\u00e8me (exemple : robot, soudure, concours)"}` }
+              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "un article complet et travaill\u00e9 de 4 \u00e0 6 paragraphes, ton vivant et chaleureux, s\u00e9par\u00e9s par une ligne vide", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mot": "un ou deux mots simples, en fran\u00e7ais, d\u00e9crivant une photo qui illustre le th\u00e8me (exemple : robot, soudure, concours)"}` }
             ]
           })
         });
@@ -4055,7 +4053,109 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
       }
 
-      function makeAiCoverFiles(title, photoImg) {
+      const AI_PDF_PAGE_W = 595;
+      const AI_PDF_PAGE_H = 842;
+      const AI_PDF_MARGIN_X = 56;
+      const AI_PDF_TOP_Y = 770;
+      const AI_PDF_BOTTOM_Y = 64;
+
+      const aiPdfSanitize = (text) => String(text || "")
+        .replace(/\u0153/g, "oe").replace(/\u0152/g, "OE")
+        .replace(/[\u2018\u2019\u201B]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014]/g, "-")
+        .replace(/\u2026/g, "...")
+        .replace(/\u00A0/g, " ")
+        .replace(/[^\n\r\t\x20-\x7E\xA1-\xFF]/g, "");
+
+      const aiPdfEscape = (text) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+
+      function aiPdfCharWidth(ch, fontSize, bold) {
+        let factor;
+        if (ch === " ") factor = 0.28;
+        else if ("iljtfr.,;:!_'|i".includes(ch)) factor = 0.32;
+        else if (ch >= "A" && ch <= "Z") factor = 0.68;
+        else if (ch >= "a" && ch <= "z") factor = 0.52;
+        else factor = 0.55;
+        return factor * fontSize * (bold ? 1.06 : 1);
+      }
+
+      function aiPdfWrapLines(text, fontSize, bold, maxWidth) {
+        const words = String(text || "").split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          let width = 0;
+          for (const ch of test) width += aiPdfCharWidth(ch, fontSize, bold);
+          if (width > maxWidth && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = test;
+          }
+        }
+        lines.push(line);
+        return lines;
+      }
+
+      function buildAiPdfFile(title, sujet, bodyText, memberName) {
+        const items = [];
+        const addBlock = (text, font, size, lead, spaceBefore) => {
+          for (const [index, line] of aiPdfWrapLines(aiPdfSanitize(text), size, font === "F1", AI_PDF_PAGE_W - 2 * AI_PDF_MARGIN_X).entries()) {
+            items.push({ line, font, size, lead, spaceBefore: index === 0 ? spaceBefore : 0 });
+          }
+        };
+        addBlock(String(title || "Article du CROF"), "F1", 20, 26, 0);
+        addBlock(`Club Robotique Fourcade \u2014 ${String(memberName || "").trim() || "Le club"} \u2014 ${getLocalToday()}`, "F3", 10.5, 14, 8);
+        addBlock(String(sujet || ""), "F3", 12.5, 17, 14);
+        for (const paragraph of String(bodyText || "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean)) {
+          addBlock(paragraph, "F2", 11, 15.5, 10);
+        }
+        if (items.length < 2) return null;
+
+        const pages = [];
+        let commands = [];
+        let y = AI_PDF_TOP_Y;
+        for (const item of items) {
+          if (y - item.spaceBefore < AI_PDF_BOTTOM_Y) {
+            pages.push(commands.join("\n"));
+            commands = [];
+            y = AI_PDF_TOP_Y;
+          }
+          y -= item.spaceBefore;
+          commands.push(`BT /${item.font} ${item.size} Tf 1 0 0 1 ${AI_PDF_MARGIN_X} ${y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+          y -= item.lead;
+        }
+        pages.push(commands.join("\n"));
+
+        const objects = [
+          "<< /Type /Catalog /Pages 2 0 R >>",
+          `<< /Type /Pages /Kids [${pages.map((_, i) => `${6 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
+        ];
+        pages.forEach((content, i) => {
+          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${AI_PDF_PAGE_W} ${AI_PDF_PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${7 + i * 2} 0 R >>`);
+          objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        });
+
+        let pdf = "%PDF-1.4\n";
+        const offsets = [];
+        objects.forEach((object, index) => {
+          offsets.push(pdf.length);
+          pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+        });
+        const xrefPos = pdf.length;
+        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+        const bytes = Uint8Array.from(pdf, (ch) => ch.charCodeAt(0) & 0xFF);
+        return new File([bytes], "article-ia.pdf", { type: "application/pdf" });
+      }
+
+      function makeAiCoverFile(title, photoImg) {
         return new Promise((resolve) => {
           const canvas = document.createElement("canvas");
           canvas.width = 1200;
@@ -4117,17 +4217,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
           if (line && lineY <= 550) ctx.fillText(line, 70, lineY);
-          canvas.toBlob((coverBlob) => {
-            canvas.toBlob((attachmentBlob) => {
-              let attachment = null;
-              if (attachmentBlob && attachmentBlob.size <= MAX_PERSIST_FILE_BYTES) {
-                attachment = new File([attachmentBlob], "photo-annonce.jpg", { type: "image/jpeg" });
-              }
-              resolve({
-                cover: coverBlob ? new File([coverBlob], "annonce-ia.png", { type: "image/png" }) : null,
-                attachment
-              });
-            }, "image/jpeg", 0.82);
+          canvas.toBlob((blob) => {
+            resolve(blob ? new File([blob], "annonce-ia.png", { type: "image/png" }) : null);
           }, "image/png");
         });
       }
@@ -4186,31 +4277,31 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus("Recherche d\u2019une photo illustrant le th\u00e8me\u2026");
           const imageKeyword = String(draft.image_mot || "").trim() || deriveAiImageKeyword(topic);
           const coverPhoto = await fetchAiCoverPhoto(imageKeyword);
-          const aiCover = await makeAiCoverFiles(titre, coverPhoto);
-          if (aiCover.cover) {
+          const coverFile = await makeAiCoverFile(titre, coverPhoto);
+          if (coverFile) {
             const coverInputElement = document.getElementById("a-cover");
             if (coverInputElement) {
               const transfer = new DataTransfer();
-              transfer.items.add(aiCover.cover);
+              transfer.items.add(coverFile);
               coverInputElement.files = transfer.files;
               coverInputElement.dispatchEvent(new Event("change", { bubbles: true }));
               await new Promise((resolve) => setTimeout(resolve, 1200));
             }
           }
-          if (aiCover.attachment) {
+          setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
+          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName);
+          if (aiPdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {
               const attachmentTransfer = new DataTransfer();
-              attachmentTransfer.items.add(aiCover.attachment);
+              attachmentTransfer.items.add(aiPdfFile);
               attachmentInputElement.files = attachmentTransfer.files;
               attachmentInputElement.dispatchEvent(new Event("change", { bubbles: true }));
               await new Promise((resolve) => setTimeout(resolve, 800));
             }
           }
 
-          setAiStatus(coverPhoto
-            ? "Annonce, photo et fichier pr\u00eats, publication en cours\u2026"
-            : "Annonce r\u00e9dig\u00e9e (pas de photo trouv\u00e9e), publication en cours\u2026");
+          setAiStatus("Annonce r\u00e9dig\u00e9e avec son article en PDF, publication en cours\u2026");
           setCreateAnnonceOpen(true);
           closeAiAssist();
           document.getElementById("btn-publish-actu").click();
