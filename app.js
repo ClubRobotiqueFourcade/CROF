@@ -1140,6 +1140,21 @@ document.addEventListener("DOMContentLoaded", () => {
       return new Blob([decodeURIComponent(payload)], { type: mimeType });
     }
 
+    const BROWSER_VIEWABLE_FILE_RE = /\.(pdf|txt|md|csv|jpe?g|png|gif|webp|svg|bmp|mp4|webm|mp3|ogg|wav)$/i;
+
+    function downloadFileInfo(info, fileUrl, postId = "") {
+      const extension = (String(info.name || "").match(/\.([a-z0-9]+)$/i) || [])[1] || "";
+      const downloadLink = document.createElement("a");
+      downloadLink.href = fileUrl;
+      downloadLink.download = info.name;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      lastFileStatusMessage = `Le fichier « ${info.name} »${extension ? ` (${extension.toUpperCase()})` : ""} se télécharge automatiquement : votre navigateur ne peut pas l’afficher directement.`;
+      state.highlightedPostId = postId || state.highlightedPostId;
+      renderFeed();
+    }
+
     function openFileInfo(info, postId = "") {
       if (!info || !info.name) return;
       if (!info.href) {
@@ -1161,7 +1176,11 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       }
-      window.location.assign(fileUrl);
+      if (BROWSER_VIEWABLE_FILE_RE.test(String(info.name || ""))) {
+        window.location.assign(fileUrl);
+        return;
+      }
+      downloadFileInfo(info, fileUrl, postId);
     }
 
     const attachmentUrlCache = new Map();
@@ -1189,7 +1208,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const cachedUrl = attachmentUrlCache.get(postId);
       if (cachedUrl) {
-        window.location.assign(cachedUrl);
+        openFileInfo({ ...info, href: cachedUrl }, postId);
         return;
       }
       if (!CLOUD_POSTS_ENABLED || !postId) {
@@ -1213,7 +1232,7 @@ document.addEventListener("DOMContentLoaded", () => {
           cacheAttachmentUrl(postId, fileUrl);
         }
         lastFileStatusMessage = "";
-        window.location.assign(fileUrl);
+        openFileInfo({ ...info, href: fileUrl }, postId);
       } catch (error) {
         lastFileStatusMessage = `Impossible d’ouvrir « ${info.name} » : ${error?.message || "fichier indisponible"}`;
         state.highlightedPostId = postId;
