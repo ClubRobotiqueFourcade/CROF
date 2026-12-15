@@ -3942,6 +3942,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       document.getElementById("btn-close-ai-assist").onclick = closeAiAssist;
 
       const AI_KEY_STORAGE = "crof_mistral_api_key";
+      const sanitizeAiKey = (value) => String(value || "").replace(/[\s"']+/g, "");
       const aiKeyStatus = document.getElementById("ai-key-status");
       const btnAiKeyTest = document.getElementById("btn-ai-key-test");
       const renderAiKeyStatus = () => {
@@ -3954,7 +3955,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       if (aiKeyInput) {
         try { aiKeyInput.value = localStorage.getItem(AI_KEY_STORAGE) || ""; } catch (_) {}
         aiKeyInput.addEventListener("change", () => {
-          try { localStorage.setItem(AI_KEY_STORAGE, String(aiKeyInput.value || "").trim()); } catch (_) {}
+          try { localStorage.setItem(AI_KEY_STORAGE, sanitizeAiKey(aiKeyInput.value)); } catch (_) {}
           renderAiKeyStatus();
         });
         aiKeyInput.addEventListener("input", renderAiKeyStatus);
@@ -3962,10 +3963,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
       if (btnAiKeyTest) {
         btnAiKeyTest.addEventListener("click", async () => {
-          const key = String(aiKeyInput?.value || "").trim();
+          const key = sanitizeAiKey(aiKeyInput?.value);
           if (!key) {
             aiKeyStatus.className = "create-feedback err";
             aiKeyStatus.textContent = "\u26a0\ufe0f Collez d\u2019abord votre cl\u00e9 dans le champ ci-dessus.";
+            return;
+          }
+          if (key.length < 20) {
+            aiKeyStatus.className = "create-feedback err";
+            aiKeyStatus.textContent = `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`;
             return;
           }
           btnAiKeyTest.disabled = true;
@@ -4242,7 +4248,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             messages
           })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          let detail = "";
+          try {
+            const errPayload = await response.json();
+            detail = String(errPayload?.message || errPayload?.detail || errPayload?.error?.message || "").replace(/\s+/g, " ").trim().slice(0, 140);
+          } catch (_) {}
+          throw new Error(`HTTP ${response.status}${detail ? ` : ${detail}` : ""}`);
+        }
         const payload = await response.json();
         const content = String(payload?.choices?.[0]?.message?.content || "");
         const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -4359,8 +4372,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const aiFriendlyError = (message) => {
         const text = String(message || "");
-        if (/HTTP 401|HTTP 403/.test(text)) return "cl\u00e9 API invalide ou non activ\u00e9e";
-        if (/HTTP 422/.test(text)) return "requ\u00eate refus\u00e9e par Mistral (v\u00e9rifiez la cl\u00e9)";
+        const detail = text.includes(" : ") ? text.split(" : ").slice(1).join(" : ") : "";
+        const withDetail = detail ? ` (Mistral r\u00e9pond : ${detail})` : "";
+        if (/HTTP 401/.test(text)) return `cl\u00e9 API invalide : recopiez-la enti\u00e8rement depuis API Keys avec le bouton Copier${withDetail}`;
+        if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : validez votre compte ou votre plan sur console.mistral.ai${withDetail}`;
+        if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e par Mistral : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
         if (/HTTP 5\d\d/.test(text)) return "service Mistral momentan\u00e9ment indisponible";
         if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return "connexion \u00e0 Mistral impossible";
@@ -5027,7 +5043,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
           btnAiApplyEdit.disabled = true;
           setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article\u2026");
-          const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
+          const apiKey = aiKeyInput ? sanitizeAiKey(aiKeyInput.value) : "";
           let revised = null;
           let reviseError = "";
           if (apiKey) {
@@ -5063,7 +5079,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           let draft = null;
           let usedMistral = false;
           let mistralError = "";
-          const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
+          const apiKey = aiKeyInput ? sanitizeAiKey(aiKeyInput.value) : "";
           if (apiKey) {
             try {
               draft = await callMistralDraft(apiKey, topic, (stepLabel) => setAiStatus(stepLabel));
