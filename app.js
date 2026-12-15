@@ -3955,25 +3955,80 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         aiStatus.textContent = message;
       };
 
+      const AI_INSTRUCTION_RE = /^(?:s['\u2019]il\s+te\s+pla[\u00eei]t[,]?\s*)?(?:tu\s+peux\s+|peux-tu\s+|j['\u2019]aimer(?:ais)?\s+(?:que\s+tu\s+)?)?(?:[\u00e9e]cri(?:s|re|t)|r[\u00e9e]dig\w*|fais|faire|cr[\u00e9e]e\w*|g[\u00e9e]n[\u00e8e]r\w*|donn\w+|produis\w*|pr[\u00e9e]par\w*|annonc\w+|publi\w+)\s+(?:moi\s+|nous\s+|lui\s+)?(?:un|une|du|de\s+la|des|le|la|les|l['\u2019])?\s*(?:bel{1,2}e?\s+|beau\s+|super\s+|inspirant\w*\s+|int[\u00e9e]ressant\w*\s+|court\w*\s+|long\w*\s+|petit\w*\s+|simple\s+|sympa\w*\s+|nouvel?\w*\s+)?(?:article|annonce|texte|post|actualit\w*|news|communiqu\w*)\s*(?:(?:inspirant\w*|int[\u00e9e]ressant\w*|court\w*|long\w*|simple\s*|sympa\w*|bel{1,2}e?\s*|beau\s*|super\s*|petit\w*|nouvel?\w*)\s*)?(?:de\s+blog\s*)?(?:sur|au\s+sujet\s+de|concernant|de|d['\u2019]|pour|\u00e0\s+propos\s+de)?\s*[:;,\-\u2013]?\s*/i;
+
+      const aiSentenceKey = (text) => normalizeSearch(text).replace(/[^a-z0-9]+/g, " ").trim();
+
+      function extractAiSubject(topic) {
+        const text = String(topic || "").replace(/\s+/g, " ").trim();
+        return text.replace(AI_INSTRUCTION_RE, "").trim() || text;
+      }
+
+      function splitAiAspects(subject) {
+        const parts = subject.split(/[:;]\s*|\s+\u2014\s+|\s+-\s+/).flatMap((part) => part.split(/\s*,\s+/))
+          .map((p) => p.trim().replace(/^[\u00ab\u00bb'\s]+|[\u00ab\u00bb\s.!?]+$/g, "").trim())
+          .filter((p) => p.length >= 8);
+        const aspects = [];
+        const seenWordSets = [];
+        for (const part of parts) {
+          const words = new Set(normalizeSearch(part).split(/\s+/).filter((w) => w.length >= 4 && !AI_IMAGE_STOPWORDS.has(w)));
+          if (!words.size) continue;
+          const duplicate = seenWordSets.some((existing) => {
+            let overlap = 0;
+            for (const w of words) if (existing.has(w)) overlap += 1;
+            return overlap >= 2 && overlap >= Math.ceil(words.size * 0.6);
+          });
+          if (duplicate) continue;
+          seenWordSets.push(words);
+          aspects.push(part);
+        }
+        return aspects;
+      }
+
+      function aiCategoryParagraph(subject) {
+        const s = normalizeSearch(subject);
+        if (/compet|concour|match|tournoi/.test(s)) return "L\u2019\u00e9ch\u00e9ance comp\u00e9titive approche : entra\u00eenements r\u00e9guliers, mise au point des robots et r\u00e9p\u00e9titions seront au programme des prochaines s\u00e9ances pour aborder l\u2019\u00e9v\u00e9nement sereinement.";
+        if (/atelier|soudure|imprimante|impression|fabrication|chassis|capteur|programm/.test(s)) return "C\u00f4t\u00e9 atelier, chaque s\u00e9ance permet d\u2019avancer concr\u00e8tement : tests, ajustements et partage d\u2019astuces entre membres rythment la vie du local.";
+        if (/reunion|assemblee|bureau|inscription|calendrier|planning/.test(s)) return "Les informations pratiques seront pr\u00e9cis\u00e9es au fil des jours : gardez un \u0153il sur les prochaines annonces du club pour ne rien manquer.";
+        return "Les prochaines s\u00e9ances seront l\u2019occasion d\u2019approfondir le sujet : chacun est invit\u00e9 \u00e0 apporter ses id\u00e9es, ses questions et sa bonne humeur au local.";
+      }
+
       function draftLocalAnnouncement(topic) {
+        const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
         const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
         const cleanTopic = String(topic || "").replace(/\s+/g, " ").trim();
-        const sentences = cleanTopic.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
-        const firstSentence = sentences[0] || cleanTopic;
-        const details = sentences.slice(1);
-        const titleRaw = firstSentence.replace(/[.!?]+$/, "");
-        const titre = ((titleRaw.length > 70 ? `${titleRaw.slice(0, 67).trim()}\u2026` : titleRaw)).replace(/^./, (c) => c.toUpperCase());
-        const sujetSource = details[0] || `Le club vous raconte : ${lcFirst(titleRaw)}`;
-        const sujet = sujetSource.replace(/[.!?]*$/, ".").slice(0, 150);
-        const connectors = ["\u00c0 noter :", "C\u00f4t\u00e9 club,", "Au programme aussi,", "Bon \u00e0 savoir :"];
-        const detailLines = details.map((d, i) => `${connectors[i % connectors.length]} ${lcFirst(d).replace(/[.!?]*$/, ".")}`);
-        const paragraphs = [
-          `Nouvelle actualit\u00e9 du CROF : ${lcFirst(firstSentence).replace(/[.!?]*$/, ".")}`,
-          ...(detailLines.length ? detailLines : [`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(titleRaw)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`]),
-          "Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues."
-        ];
-        const texte = paragraphs.filter(Boolean).join("\n\n");
-        const words = normalizeSearch(cleanTopic).split(/\s+/).filter((w) => w.length >= 4);
+        const subject = extractAiSubject(cleanTopic);
+        const aspects = splitAiAspects(subject);
+        const mainAspect = aspects[0] || cleanTopic.replace(/[.!?]+$/, "");
+        const secondaryAspects = aspects.slice(1);
+
+        let titleBase = mainAspect.replace(/[.!?]+$/, "");
+        if (titleBase.length > 70) titleBase = `${titleBase.slice(0, 67).replace(/\s+\S*$/, "").trim()}\u2026`;
+        const titre = capFirst(titleBase);
+
+        const sujetBase = secondaryAspects[0]
+          ? `${capFirst(secondaryAspects[0])} : un point cl\u00e9 de ${lcFirst(mainAspect)}`
+          : `Le club revient sur ${lcFirst(mainAspect)}`;
+        const sujet = `${sujetBase.replace(/[.!?]*$/, "")}.`.slice(0, 150);
+
+        const paragraphs = [];
+        const usedKeys = new Set(cleanTopic.split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter(Boolean));
+        const pushParagraph = (text) => {
+          const key = aiSentenceKey(text);
+          if (!key || usedKeys.has(key)) return false;
+          usedKeys.add(key);
+          paragraphs.push(text);
+          return true;
+        };
+        pushParagraph(`Cette semaine, le club met en avant ${lcFirst(mainAspect)} : un sujet qui nourrit les discussions et les s\u00e9ances du moment.`);
+        if (secondaryAspects[0]) pushParagraph(`${capFirst(secondaryAspects[0])} joue un r\u00f4le central dans cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
+        if (secondaryAspects[1]) pushParagraph(`Au fil des ateliers, ${lcFirst(secondaryAspects[1])} devient naturellement un r\u00e9flexe : le meilleur terrain d\u2019entra\u00eenement reste le local, s\u00e9ance apr\u00e8s s\u00e9ance.`);
+        if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
+        pushParagraph(aiCategoryParagraph(aspects.join(" ") || cleanTopic));
+        pushParagraph("Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues.");
+        const texte = paragraphs.join("\n\n");
+
+        const words = normalizeSearch(subject).split(/\s+/).filter((w) => w.length >= 4);
         const existingTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])];
         const picked = existingTags.filter((tag) => words.some((w) => String(tag).toLowerCase().includes(w))).slice(0, 3);
         for (const fallbackTag of ["Club", "Robotique", "Atelier"]) {
@@ -3984,6 +4039,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
 
       async function callMistralDraft(apiKey, topic) {
+        const subject = extractAiSubject(topic);
         const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -3994,8 +4050,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             model: "mistral-small-latest",
             temperature: 0.7,
             messages: [
-              { role: "system", content: "Tu r\u00e9diges des annonces courtes, claires et chaleureuses pour le CROF, un club de robotique. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
-              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "un article complet et travaill\u00e9 de 4 \u00e0 6 paragraphes, ton vivant et chaleureux, s\u00e9par\u00e9s par une ligne vide", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mot": "un ou deux mots simples, en fran\u00e7ais, d\u00e9crivant une photo qui illustre le th\u00e8me (exemple : robot, soudure, concours)"}` }
+              { role: "system", content: "Tu es journaliste au CROF, un club de robotique. Tu r\u00e9diges des annonces publiables, vivantes et bien construites. R\u00e8gles absolues : ne recopie jamais la consigne de l\u2019utilisateur, ne r\u00e9p\u00e8te jamais deux fois la m\u00eame phrase, d\u00e9veloppe vraiment le sujet (contexte, d\u00e9roul\u00e9, points marquants, prochaines \u00e9tapes) et varie le vocabulaire. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
+              { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res, reformul\u00e9 avec tes propres mots", "sujet": "une phrase de r\u00e9sum\u00e9 originale", "texte": "un article complet de 4 \u00e0 6 paragraphes distincts s\u00e9par\u00e9s par une ligne vide, sans jamais r\u00e9p\u00e9ter une phrase ni recopier le sujet tel quel, ton vivant et concret", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mots": ["2 ou 3 mots-cl\u00e9s d\u2019images diff\u00e9rents, en fran\u00e7ais, pour illustrer l\u2019article (exemples : robot, comp\u00e9tition, soudure)"]}` }
             ]
           })
         });
@@ -4011,11 +4067,36 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "etre", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apres", "avant", "pendant", "atelier", "annonce", "aussi", "mais"]);
 
-      function deriveAiImageKeyword(topic) {
-        const words = normalizeSearch(String(topic || "")).split(/\s+/)
+      function deriveAiImageKeywords(topic, max = 3) {
+        const subject = extractAiSubject(topic);
+        const words = normalizeSearch(subject).split(/\s+/)
           .filter((w) => w.length >= 4 && !AI_IMAGE_STOPWORDS.has(w));
-        words.sort((a, b) => b.length - a.length);
-        return words[0] || "robotique";
+        const unique = [...new Set(words)].sort((a, b) => b.length - a.length);
+        return unique.slice(0, max);
+      }
+
+      async function fetchAiGalleryDataUrls(keywords, excludeKeyword, maxPhotos) {
+        const photos = [];
+        if (maxPhotos <= 0) return photos;
+        for (const keyword of keywords) {
+          if (photos.length >= maxPhotos) break;
+          if (excludeKeyword && String(keyword).toLowerCase() === String(excludeKeyword).toLowerCase()) continue;
+          const img = await fetchAiCoverPhoto(keyword);
+          if (!img) continue;
+          try {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 1280 / img.width);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            if (!ctx) continue;
+            ctx.filter = "saturate(1.12) contrast(1.05)";
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+            if (dataUrl && dataUrl.length < MAX_COVER_FILE_BYTES) photos.push(dataUrl);
+          } catch (_) { /* illustration suivante */ }
+        }
+        return photos;
       }
 
       async function fetchAiCoverPhoto(keyword) {
@@ -4274,8 +4355,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderTagsBar();
           renderActuPreview();
 
-          setAiStatus("Recherche d\u2019une photo illustrant le th\u00e8me\u2026");
-          const imageKeyword = String(draft.image_mot || "").trim() || deriveAiImageKeyword(topic);
+          setAiStatus("Recherche des photos illustrant le th\u00e8me\u2026");
+          const mistralImageWords = Array.isArray(draft.image_mots) ? draft.image_mots.map((w) => String(w).trim()).filter(Boolean) : [];
+          const legacyImageWord = String(draft.image_mot || "").trim();
+          const imageKeywords = [...new Set([...mistralImageWords, legacyImageWord, ...deriveAiImageKeywords(topic, 3)])].filter(Boolean).slice(0, 4);
+          const imageKeyword = imageKeywords[0] || "robotique";
           const coverPhoto = await fetchAiCoverPhoto(imageKeyword);
           const coverFile = await makeAiCoverFile(titre, coverPhoto);
           if (coverFile) {
@@ -4287,6 +4371,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               coverInputElement.dispatchEvent(new Event("change", { bubbles: true }));
               await new Promise((resolve) => setTimeout(resolve, 1200));
             }
+          }
+          setAiStatus("Ajout d\u2019illustrations suppl\u00e9mentaires\u2026");
+          const galleryRoom = Math.max(0, MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length);
+          const galleryPhotos = await fetchAiGalleryDataUrls(imageKeywords.slice(1), imageKeyword, galleryRoom);
+          if (galleryPhotos.length) {
+            state.draftGalleryPhotos.push(...galleryPhotos);
+            updateGalleryLabel();
+            renderActuPreview();
           }
           setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
           const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName);
