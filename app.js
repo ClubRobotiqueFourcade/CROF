@@ -4721,13 +4721,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const AI_PDF_TOP_Y = 770;
       const AI_PDF_BOTTOM_Y = 64;
 
-      const aiPdfSanitize = (text) => String(text || "")
+      const aiPdfSanitize = (text) => String(text || "").normalize("NFC")
         .replace(/\u0153/g, "oe").replace(/\u0152/g, "OE")
         .replace(/[\u2018\u2019\u201B]/g, "'")
         .replace(/[\u201C\u201D]/g, '"')
         .replace(/[\u2013\u2014]/g, "-")
         .replace(/\u2026/g, "...")
-        .replace(/\u00A0/g, " ")
+        .replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g, " ")
         .replace(/[^\n\r\t\x20-\x7E\xA1-\xFF]/g, "");
 
       const aiPdfEscape = (text) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
