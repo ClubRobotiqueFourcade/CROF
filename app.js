@@ -1164,6 +1164,20 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.assign(fileUrl);
     }
 
+    const attachmentUrlCache = new Map();
+    const ATTACHMENT_URL_CACHE_LIMIT = 8;
+
+    function cacheAttachmentUrl(postId, url) {
+      if (attachmentUrlCache.has(postId)) attachmentUrlCache.delete(postId);
+      attachmentUrlCache.set(postId, url);
+      while (attachmentUrlCache.size > ATTACHMENT_URL_CACHE_LIMIT) {
+        const oldestKey = attachmentUrlCache.keys().next().value;
+        const oldestUrl = attachmentUrlCache.get(oldestKey);
+        if (oldestUrl && oldestUrl.startsWith("blob:")) URL.revokeObjectURL(oldestUrl);
+        attachmentUrlCache.delete(oldestKey);
+      }
+    }
+
     async function openPostAttachment(post) {
       if (!post) return;
       const postId = String(post.id || "");
@@ -1173,19 +1187,33 @@ document.addEventListener("DOMContentLoaded", () => {
         openFileInfo(info, postId);
         return;
       }
+      const cachedUrl = attachmentUrlCache.get(postId);
+      if (cachedUrl) {
+        window.location.assign(cachedUrl);
+        return;
+      }
       if (!CLOUD_POSTS_ENABLED || !postId) {
         lastFileStatusMessage = `Le fichier « ${info.name} » n’est pas disponible.`;
         state.highlightedPostId = postId;
         renderFeed();
         return;
       }
+      lastFileStatusMessage = `Ouverture du fichier « ${info.name} »…`;
+      state.highlightedPostId = postId;
+      renderFeed();
       try {
         const { data, error } = await supabaseClient.rpc("get_post_attachment", { p_post_id: postId });
         if (error) throw error;
         const attachment = typeof data === "string" ? JSON.parse(data) : data;
         const href = attachment?.dataUrl || attachment?.href || attachment?.url || "";
         if (!href) throw new Error("Le contenu du fichier est introuvable.");
-        openFileInfo({ ...info, href }, postId);
+        let fileUrl = href;
+        if (href.startsWith("data:")) {
+          fileUrl = URL.createObjectURL(dataUrlToBlob(href));
+          cacheAttachmentUrl(postId, fileUrl);
+        }
+        lastFileStatusMessage = "";
+        window.location.assign(fileUrl);
       } catch (error) {
         lastFileStatusMessage = `Impossible d’ouvrir « ${info.name} » : ${error?.message || "fichier indisponible"}`;
         state.highlightedPostId = postId;
@@ -1254,9 +1282,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       state.highlightedPostId = post.id;
-      renderFeed();
       const target = document.querySelector(`article.post[data-id="${CSS.escape(String(post.id))}"]`);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (target) {
+        document.querySelectorAll("article.post.just-published").forEach((el) => el.classList.remove("just-published"));
+        target.classList.add("just-published");
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     }
 
     function renderMemberPage() {
