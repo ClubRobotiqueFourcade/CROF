@@ -3978,13 +3978,21 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           aiKeyStatus.className = "field-hint";
           aiKeyStatus.textContent = "Test de la cl\u00e9 aupr\u00e8s de Mistral\u2026";
           try {
-            await mistralChatAnyModel(key, [
-              { role: "user", content: "R\u00e9ponds uniquement par OK." }
-            ], 0, 8, AI_WRITER_MODELS);
+            const ids = await mistralModelList(key);
+            if (!ids.length) throw new Error("HTTP 402 : aucun mod\u00e8le accessible");
+            const best = pickBestMistralModel(ids);
+            if (best) {
+              try {
+                await mistralChatJson(key, [
+                  { role: "user", content: "R\u00e9ponds uniquement par OK." }
+                ], 0, 8, best);
+                try { localStorage.setItem(AI_MODEL_STORAGE, best); } catch (_) {}
+              } catch (_) {}
+            }
             let workingModel = "";
-            try { workingModel = String(localStorage.getItem(AI_MODEL_STORAGE) || ""); } catch (_) {}
+            try { workingModel = String(localStorage.getItem(AI_MODEL_STORAGE) || "") || best; } catch (_) {}
             aiKeyStatus.className = "create-feedback ok";
-            aiKeyStatus.textContent = `\u2705 Cl\u00e9 valide : l\u2019IA compl\u00e8te est active${workingModel ? ` (mod\u00e8le retenu : ${workingModel})` : ""}.`;
+            aiKeyStatus.textContent = `\u2705 Cl\u00e9 valide : ${ids.length} mod\u00e8le(s) accessible(s)${workingModel ? `, r\u00e9daction avec \u00ab ${workingModel} \u00bb` : ""}.`;
           } catch (error) {
             const reason = aiFriendlyError(error?.message || error);
             aiKeyStatus.className = "create-feedback err";
@@ -4274,6 +4282,33 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const AI_PLAN_MODELS = ["magistral-medium-latest", "magistral-small-latest"];
       const AI_MODEL_STORAGE = "crof_mistral_model";
       const isFatalMistralError = (message) => /HTTP 401/.test(String(message || ""));
+      const mistralModelList = async (apiKey) => {
+        const response = await fetch("https://api.mistral.ai/v1/models", {
+          method: "GET",
+          headers: { "Authorization": `Bearer ${apiKey}` }
+        });
+        if (!response.ok) {
+          let detail = "";
+          try {
+            const errPayload = await response.json();
+            detail = String(errPayload?.message || errPayload?.detail || "").replace(/\s+/g, " ").trim().slice(0, 140);
+          } catch (_) {}
+          throw new Error(`HTTP ${response.status}${detail ? ` : ${detail}` : ""}`);
+        }
+        const payload = await response.json();
+        return (payload?.data || []).map((item) => String(item?.id || "")).filter(Boolean);
+      };
+
+      const pickBestMistralModel = (ids) => {
+        const usable = (ids || []).filter((id) => !/embed|ocr|moderation|voxtral|devstral|codestral/i.test(id));
+        const preferences = [/^mistral-large/i, /^mistral-medium/i, /^mistral-small/i, /^magistral-small/i, /^open-mistral/i, /^ministral/i];
+        for (const pattern of preferences) {
+          const hit = usable.find((id) => pattern.test(id));
+          if (hit) return hit;
+        }
+        return usable[0] || "";
+      };
+
       const mistralChatAnyModel = (apiKey, messages, temperature, maxTokens, models) => {
         let savedModel = "";
         try { savedModel = String(localStorage.getItem(AI_MODEL_STORAGE) || ""); } catch (_) {}
@@ -4289,6 +4324,17 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               lastError = error;
               if (isFatalMistralError(error?.message)) throw error;
             }
+          }
+          if (/HTTP 401|HTTP 402/.test(String(lastError?.message || ""))) {
+            try {
+              const ids = await mistralModelList(apiKey);
+              const best = pickBestMistralModel(ids);
+              if (best && !chain.includes(best)) {
+                const result = await mistralChatJson(apiKey, messages, temperature, maxTokens, best);
+                try { localStorage.setItem(AI_MODEL_STORAGE, best); } catch (_) {}
+                return result;
+              }
+            } catch (_) {}
           }
           throw lastError || new Error("HTTP 403");
         })();
@@ -4400,7 +4446,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const detail = text.includes(" : ") ? text.split(" : ").slice(1).join(" : ") : "";
         const withDetail = detail ? ` (Mistral r\u00e9pond : ${detail})` : "";
         if (/HTTP 401/.test(text)) return `cl\u00e9 API invalide : recopiez-la enti\u00e8rement depuis API Keys avec le bouton Copier${withDetail}`;
-        if (/HTTP 402/.test(text)) return "l\u2019API Mistral refuse cette cl\u00e9 : activez le plan gratuit \u00ab Experiment \u00bb (menu Subscription sur console.mistral.ai). Si le plan est d\u00e9j\u00e0 actif, c\u2019est que les mod\u00e8les payants (large/medium) sont refus\u00e9s \u2014 le site essaie alors automatiquement les mod\u00e8les gratuits (small)";
+        if (/HTTP 402/.test(text)) return "l\u2019API Mistral refuse cette cl\u00e9 : sur console.mistral.ai, activez le plan gratuit \u00ab Experiment \u00bb (menu Subscription) ET v\u00e9rifiez votre num\u00e9ro de t\u00e9l\u00e9phone (menu Settings \u2192 Phone) \u2014 sans v\u00e9rification t\u00e9l\u00e9phone, l\u2019API reste bloqu\u00e9e m\u00eame avec le plan actif";
         if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le Mistral accessible avec cette cl\u00e9, v\u00e9rifiez votre abonnement sur console.mistral.ai${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e par Mistral : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
