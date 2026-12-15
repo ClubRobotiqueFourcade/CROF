@@ -5616,6 +5616,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
             : `Annonce publiée et partagée par ${membre}.`;
           fb.className = "create-feedback ok";
+          setCreateAnnonceOpen(false);
+          const target = document.querySelector(`article.post[data-id="${CSS.escape(String(newPost.id))}"]`);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
         } else if (cloudResult.duplicate || cloudResult.invalidMember) {
           const duplicateIndex = POSTS.findIndex((post) => String(post.id) === String(newPost.id));
           if (duplicateIndex >= 0) POSTS.splice(duplicateIndex, 1);
