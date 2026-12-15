@@ -4149,7 +4149,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             "Authorization": `Bearer ${apiKey}`
           },
           body: JSON.stringify({
-            model: "mistral-small-latest",
+            model: "mistral-large-latest",
             temperature: 0.7,
             messages: [
               { role: "system", content: "Tu es journaliste au CROF, un club de robotique. Tu r\u00e9diges des annonces publiables, vivantes et bien construites. R\u00e8gles absolues : ne recopie jamais la consigne de l\u2019utilisateur, ne r\u00e9p\u00e8te jamais deux fois la m\u00eame phrase, d\u00e9veloppe vraiment le sujet (contexte, d\u00e9roul\u00e9, points marquants, prochaines \u00e9tapes) et varie le vocabulaire. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
@@ -4194,6 +4194,59 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!sujet) sujet = fallback.sujet;
         return { ...draft, titre, sujet, texte: cleanTexte || fallback.texte };
       }
+
+      async function callMistralRevise(apiKey, draft, instruction) {
+        const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: "mistral-large-latest",
+            temperature: 0.5,
+            messages: [
+              { role: "system", content: "Tu es journaliste au CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, sans te r\u00e9p\u00e9ter et sans recopier la demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
+              { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nTexte :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON : {"titre": "...", "sujet": "...", "texte": "texte r\u00e9vis\u00e9 de 3 \u00e0 6 paragraphes s\u00e9par\u00e9s par une ligne vide", "tags": ["tags mis \u00e0 jour"]}` }
+            ]
+          })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const content = String(payload?.choices?.[0]?.message?.content || "");
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("R\u00e9ponse IA inattendue.");
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (!parsed || typeof parsed !== "object") throw new Error("R\u00e9ponse IA vide.");
+        return parsed;
+      }
+
+      const reviseLocalDraft = (draft, instruction) => {
+        const inst = normalizeSearch(instruction);
+        let paragraphs = String(draft.texte || "").split(/\n\s*\n/).filter(Boolean);
+        const replaceMatch = instruction.match(/remplace\w*\s+\u00ab?\s*(.+?)\s*\u00bb?\s+par\s+\u00ab?\s*(.+?)\s*\u00bb?\s*$/i);
+        const removeWords = normalizeSearch(instruction).split(/\s+/).filter((w) => w.length >= 5);
+        const removed = paragraphs.filter((p) => removeWords.some((w) => normalizeSearch(p).includes(w)));
+        if (replaceMatch) {
+          const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          paragraphs = paragraphs.map((p) => p.replace(new RegExp(esc(replaceMatch[1]), "gi"), replaceMatch[2]));
+        } else if (/enlev\w*|supprim\w*|retire\w*|vire\w*/.test(inst) && removed.length && removed.length < paragraphs.length) {
+          paragraphs = paragraphs.filter((p) => !removed.includes(p));
+        } else if (/plus\s+court|racourci|bref|resume\b/.test(inst)) {
+          paragraphs = paragraphs.length > 3 ? [paragraphs[0], paragraphs[1], paragraphs[paragraphs.length - 1]] : paragraphs;
+        } else if (/plus\s+long|detaill\w*|developp\w*|allonge/.test(inst)) {
+          const extra = aiCategoryParagraph(paragraphs.join(" "));
+          if (!normalizeSearch(paragraphs.join(" ")).includes(normalizeSearch(extra).slice(0, 40))) {
+            paragraphs.splice(Math.max(0, paragraphs.length - 1), 0, extra);
+          }
+        } else {
+          const content = aiStripQuotes(instruction.replace(AI_INSTRUCTION_RE, ""));
+          if (content.length >= 12) {
+            paragraphs.splice(Math.max(1, paragraphs.length - 1), 0, `\u00c0 noter \u00e9galement : ${content.charAt(0).toLowerCase() + content.slice(1)}. Les membres int\u00e9ress\u00e9s pourront en parler aux animateurs au local.`);
+          }
+        }
+        return { ...draft, texte: paragraphs.join("\n\n") };
+      };
 
       const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "etre", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apres", "avant", "pendant", "atelier", "annonce", "aussi", "mais"]);
 
@@ -4607,6 +4660,127 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         });
       }
 
+      const aiReviewSection = document.getElementById("ai-review");
+      const aiReviewBox = document.getElementById("ai-review-box");
+      const aiEditArea = document.getElementById("ai-edit-area");
+      const aiEditInstruction = document.getElementById("ai-edit-instruction");
+      const aiEditStatus = document.getElementById("ai-edit-status");
+      const aiReviewState = { draft: null, topic: "", coverPhoto: null, pdfUrl: "" };
+
+      const setAiEditStatus = (message, kind = "") => {
+        if (!aiEditStatus) return;
+        aiEditStatus.className = kind ? `create-feedback ${kind}` : "field-hint";
+        aiEditStatus.textContent = message;
+      };
+
+      const escapeAiHtml = (text) => String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      const renderAiReview = () => {
+        if (!aiReviewSection || !aiReviewBox) return;
+        const draft = aiReviewState.draft;
+        if (!draft) { aiReviewSection.hidden = true; return; }
+        aiReviewSection.hidden = false;
+        const paragraphs = String(draft.texte || "").split(/\n\s*\n/).filter(Boolean)
+          .map((p) => `<p style="margin:6px 0;">${escapeAiHtml(p)}</p>`).join("");
+        aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${paragraphs}`;
+      };
+
+      const applyAiDraft = (draft) => {
+        const titre = String(draft.titre || "").trim().slice(0, 90);
+        const sujet = String(draft.sujet || "").trim().slice(0, 160);
+        const texte = String(draft.texte || "").trim();
+        if (!titre || !sujet || !texte) return false;
+        document.getElementById("a-titre").value = titre;
+        document.getElementById("a-sujet").value = sujet;
+        document.getElementById("a-texte").value = texte;
+        const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
+          .map((tag) => normalizeTag(tag))
+          .filter(Boolean))].slice(0, 5);
+        if (!cleanTags.length) cleanTags.push("Club");
+        state.draftTags.clear();
+        for (const tag of cleanTags) {
+          state.customTagPool.add(tag);
+          state.draftTags.add(tag);
+        }
+        try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
+        renderDraftTagPicker();
+        renderTagsBar();
+        renderActuPreview();
+        aiReviewState.draft = { titre, sujet, texte, tags: cleanTags };
+        setAiEditStatus("Mise \u00e0 jour du PDF\u2026");
+        (async () => {
+          const pdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, aiReviewState.coverPhoto));
+          if (pdfFile) {
+            const attachmentInputElement = document.getElementById("a-attachment");
+            if (attachmentInputElement) {
+              const transfer = new DataTransfer();
+              transfer.items.add(pdfFile);
+              attachmentInputElement.files = transfer.files;
+              attachmentInputElement.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (aiReviewState.pdfUrl) { try { URL.revokeObjectURL(aiReviewState.pdfUrl); } catch (_) {} }
+            aiReviewState.pdfUrl = URL.createObjectURL(pdfFile);
+          }
+          renderAiReview();
+          setAiEditStatus("Modification appliqu\u00e9e \u2713");
+        })();
+        return true;
+      };
+
+      const btnAiPublishNow = document.getElementById("btn-ai-publish-now");
+      if (btnAiPublishNow) {
+        btnAiPublishNow.onclick = () => {
+          if (!aiReviewState.draft) return;
+          setCreateAnnonceOpen(true);
+          closeAiAssist();
+          document.getElementById("btn-publish-actu").click();
+        };
+      }
+      const btnAiViewPdf = document.getElementById("btn-ai-view-pdf");
+      if (btnAiViewPdf) {
+        btnAiViewPdf.onclick = () => {
+          if (aiReviewState.pdfUrl) window.open(aiReviewState.pdfUrl, "_blank");
+          else setAiEditStatus("Le PDF n\u2019est pas encore pr\u00eat.", "err");
+        };
+      }
+      const btnAiToggleEdit = document.getElementById("btn-ai-toggle-edit");
+      if (btnAiToggleEdit && aiEditArea) {
+        btnAiToggleEdit.onclick = () => {
+          aiEditArea.hidden = !aiEditArea.hidden;
+        };
+      }
+      const btnAiApplyEdit = document.getElementById("btn-ai-apply-edit");
+      if (btnAiApplyEdit) {
+        btnAiApplyEdit.onclick = async () => {
+          const draft = aiReviewState.draft;
+          const instruction = aiEditInstruction ? String(aiEditInstruction.value || "").trim() : "";
+          if (!draft) return;
+          if (!instruction) {
+            setAiEditStatus("Dites ce que vous voulez changer (ex. \u00ab plus court \u00bb, \u00ab enl\u00e8ve le paragraphe sur le LiDAR \u00bb).", "err");
+            return;
+          }
+          btnAiApplyEdit.disabled = true;
+          setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article\u2026");
+          const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
+          let revised = null;
+          if (apiKey) {
+            try {
+              revised = await callMistralRevise(apiKey, draft, instruction);
+            } catch (error) {
+              console.warn("R\u00e9vision Mistral indisponible, r\u00e9vision locale :", error);
+            }
+          }
+          if (!revised) revised = reviseLocalDraft(draft, instruction);
+          revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
+          if (applyAiDraft(revised)) {
+            if (aiEditInstruction) aiEditInstruction.value = "";
+          } else {
+            setAiEditStatus("La r\u00e9vision a \u00e9chou\u00e9 : r\u00e9essayez avec une autre formulation.", "err");
+          }
+          btnAiApplyEdit.disabled = false;
+        };
+      }
+
       if (aiPanel && aiGenerateButton && aiTopicInput) {
         aiGenerateButton.addEventListener("click", async () => {
           const topic = String(aiTopicInput.value || "").trim();
@@ -4698,11 +4872,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
 
-          setAiStatus("Annonce r\u00e9dig\u00e9e avec son article en PDF, publication en cours\u2026");
-          setCreateAnnonceOpen(true);
-          closeAiAssist();
-          document.getElementById("btn-publish-actu").click();
+          aiReviewState.draft = { titre, sujet, texte, tags: cleanTags };
+          aiReviewState.topic = topic;
+          aiReviewState.coverPhoto = coverPhoto;
+          if (aiReviewState.pdfUrl) { try { URL.revokeObjectURL(aiReviewState.pdfUrl); } catch (_) {} }
+          aiReviewState.pdfUrl = aiPdfFile ? URL.createObjectURL(aiPdfFile) : "";
           aiGenerateButton.disabled = false;
+          renderAiReview();
+          setAiStatus("Article pr\u00eat : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification.");
           aiTopicInput.value = "";
         });
       }
