@@ -3992,7 +3992,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             temperature: 0.7,
             messages: [
               { role: "system", content: "Tu r\u00e9diges des annonces courtes, claires et chaleureuses pour le CROF, un club de robotique. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
-              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "2 \u00e0 4 paragraphes courts et vivants, ton chaleureux", "tags": ["entre 1 et 5 tags courts, sans #"]}` }
+              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "2 \u00e0 4 paragraphes courts et vivants, ton chaleureux", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mot": "un ou deux mots simples, en fran\u00e7ais, d\u00e9crivant une photo qui illustre le th\u00e8me (exemple : robot, soudure, concours)"}` }
             ]
           })
         });
@@ -4006,21 +4006,92 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return parsed;
       }
 
-      function makeAiCoverFile(title) {
+      const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "être", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apr\u00e8s", "avant", "pendant", "atelier", "annonce"]);
+
+      function deriveAiImageKeyword(topic) {
+        const words = normalizeSearch(String(topic || "")).split(/\s+/)
+          .filter((w) => w.length >= 4 && !AI_IMAGE_STOPWORDS.has(w));
+        words.sort((a, b) => b.length - a.length);
+        return words[0] || "robotique";
+      }
+
+      async function fetchAiCoverPhoto(keyword) {
+        const cleanKeyword = String(keyword || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
+        if (!cleanKeyword) return null;
+        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanKeyword} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+          const response = await fetch(apiUrl, { signal: controller.signal });
+          if (!response.ok) return null;
+          const payload = await response.json();
+          const pages = Object.values(payload?.query?.pages || {});
+          const candidates = pages
+            .map((page) => page?.imageinfo?.[0])
+            .filter((info) => info && /image\/(jpeg|png)/.test(String(info.mime || "")) && info.thumburl)
+            .map((info) => info.thumburl);
+          if (!candidates.length) return null;
+          const loadImage = (src) => new Promise((resolveImage, rejectImage) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            const imageTimer = setTimeout(() => { img.src = ""; rejectImage(new Error("timeout")); }, 8000);
+            img.onload = () => { clearTimeout(imageTimer); resolveImage(img); };
+            img.onerror = () => { clearTimeout(imageTimer); rejectImage(new Error("load")); };
+            img.src = src;
+          });
+          for (const src of candidates) {
+            try { return await loadImage(src); } catch (_) { /* photo suivante */ }
+          }
+          return null;
+        } catch (_) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function makeAiCoverFile(title, photoImg) {
         return new Promise((resolve) => {
           const canvas = document.createElement("canvas");
           canvas.width = 1200;
           canvas.height = 630;
           const ctx = canvas.getContext("2d");
           if (!ctx) { resolve(null); return; }
-          const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
-          gradient.addColorStop(0, "#1b1035");
-          gradient.addColorStop(1, "#3b1d6e");
-          ctx.fillStyle = gradient;
-          ctx.fillRect(0, 0, 1200, 630);
-          ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
-          ctx.beginPath(); ctx.arc(1050, 110, 150, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(130, 545, 110, 0, Math.PI * 2); ctx.fill();
+          if (photoImg) {
+            ctx.filter = "saturate(1.15) contrast(1.06) brightness(1.02)";
+            const photoRatio = photoImg.width / photoImg.height;
+            const canvasRatio = 1200 / 630;
+            let drawWidth = 1200;
+            let drawHeight = 630;
+            let drawX = 0;
+            let drawY = 0;
+            if (photoRatio > canvasRatio) {
+              drawHeight = 630;
+              drawWidth = 630 * photoRatio;
+              drawX = (1200 - drawWidth) / 2;
+            } else {
+              drawWidth = 1200;
+              drawHeight = 1200 / photoRatio;
+              drawY = (630 - drawHeight) / 2;
+            }
+            ctx.drawImage(photoImg, drawX, drawY, drawWidth, drawHeight);
+            ctx.filter = "none";
+            const shade = ctx.createLinearGradient(0, 0, 0, 630);
+            shade.addColorStop(0, "rgba(10, 6, 26, 0.55)");
+            shade.addColorStop(0.45, "rgba(10, 6, 26, 0.18)");
+            shade.addColorStop(1, "rgba(10, 6, 26, 0.82)");
+            ctx.fillStyle = shade;
+            ctx.fillRect(0, 0, 1200, 630);
+          } else {
+            const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
+            gradient.addColorStop(0, "#1b1035");
+            gradient.addColorStop(1, "#3b1d6e");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 1200, 630);
+            ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
+            ctx.beginPath(); ctx.arc(1050, 110, 150, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(130, 545, 110, 0, Math.PI * 2); ctx.fill();
+          }
           ctx.fillStyle = "#22d3ee";
           ctx.font = "bold 44px system-ui, sans-serif";
           ctx.fillText("CROF", 70, 92);
@@ -4098,7 +4169,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderTagsBar();
           renderActuPreview();
 
-          const coverFile = await makeAiCoverFile(titre);
+          setAiStatus("Recherche d\u2019une photo illustrant le th\u00e8me\u2026");
+          const imageKeyword = String(draft.image_mot || "").trim() || deriveAiImageKeyword(topic);
+          const coverPhoto = await fetchAiCoverPhoto(imageKeyword);
+          const coverFile = await makeAiCoverFile(titre, coverPhoto);
           if (coverFile) {
             const coverInputElement = document.getElementById("a-cover");
             if (coverInputElement) {
@@ -4110,9 +4184,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
 
-          setAiStatus(usedMistral
-            ? "Annonce r\u00e9dig\u00e9e par Mistral, publication en cours\u2026"
-            : "Annonce r\u00e9dig\u00e9e, publication en cours\u2026");
+          setAiStatus(coverPhoto
+            ? "Annonce r\u00e9dig\u00e9e avec photo, publication en cours\u2026"
+            : "Annonce r\u00e9dig\u00e9e (pas de photo trouv\u00e9e), publication en cours\u2026");
           setCreateAnnonceOpen(true);
           closeAiAssist();
           document.getElementById("btn-publish-actu").click();
