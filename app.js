@@ -4565,10 +4565,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
 
       async function callMistralRevise(apiKey, draft, instruction) {
+        const originalWords = (String(draft?.texte || "").match(/\S+/g) || []).length;
         const parsed = await aiChatAnyModel(apiKey, [
-          { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande, rend le texte vivant et engageant pour les membres du club (interpellation \u00ab vous \u00bb, accroche concr\u00e8te, appel \u00e0 l\u2019action final), et corrige toute faute d\u2019orthographe ou de grammaire et r\u00e9pare tout mot coll\u00e9 par une espace manquante. Si la demande demande de d\u00e9tailler ou d\u2019allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
-          { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.5, 4000);
+          { role: "system", content: `Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification. R\u00c8GLES DE R\u00c9VISION OBLIGATOIRES : 1) ne change QUE ce que demande l\u2019utilisateur : tout le reste (faits, chiffres, composants, exemples, sections) est conserv\u00e9 int\u00e9gralement, aucune information perdue ; 2) ne raccourcis JAMAIS : sauf si la demande le demande explicitement, l\u2019article r\u00e9vis\u00e9 fait au moins ${originalWords} mots, et s\u2019il faut d\u00e9tailler ou allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, tensions, fr\u00e9quences, dimensions, tol\u00e9rances) ; 3) garde le style du club : droit au but, concret, paragraphes courts (3 \u00e0 4 lignes), sous-titres <h2>/<h3>, listes \u00e0 puces, notions importantes en gras ; 4) fran\u00e7ais impeccable : orthographe, grammaire, accords, conjugaison et typographie fran\u00e7aise (espace avant : ; ! ?, apostrophes typographiques) ; 5) ne colle jamais deux mots (aucun \u00ab protocolede \u00bb, \u00ab proportionnelleet \u00bb ou \u00ab Monitoringthermique \u00bb), garde une espace de chaque c\u00f4t\u00e9 d\u2019un mot en gras et corrige toute faute de frappe ; 6) rend le texte vivant et engageant pour les membres du club (interpellation \u00ab vous \u00bb, accroche concr\u00e8te, appel \u00e0 l\u2019action final) ; 7) sans te r\u00e9p\u00e9ter et sans recopier la demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.` },
+          { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 COMPLET (aucune section perdue, aucune phrase vid\u00e9e, longueur conserv\u00e9e ou augment\u00e9e) exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
+        ], 0.4, 8000);
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
         if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
@@ -5291,13 +5292,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             return;
           }
           btnAiApplyEdit.disabled = true;
-          setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article\u2026");
+          setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article en profondeur\u2026");
           const apiKey = aiKeyInput ? sanitizeAiKey(aiKeyInput.value) : "";
           let revised = null;
+          let revisedByAi = false;
           let reviseError = "";
           if (apiKey) {
             try {
               revised = await callMistralRevise(apiKey, draft, instruction);
+              revisedByAi = true;
             } catch (error) {
               reviseError = aiFriendlyError(error?.message || error);
               console.warn("R\u00e9vision IA indisponible, r\u00e9vision locale :", error);
@@ -5305,6 +5308,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
           if (!revised) revised = reviseLocalDraft(draft, instruction);
           revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
+          if (revisedByAi) {
+            const qualityNotes = aiQualityIssues(revised);
+            if (qualityNotes.length) {
+              setAiEditStatus("Contr\u00f4le qualit\u00e9 de la r\u00e9vision\u2026");
+              try {
+                const boosted = await callMistralRevise(apiKey, revised, qualityNotes.join(" ; "));
+                revised = sanitizeAiDraft(boosted, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
+              } catch (_) {}
+            }
+          }
           if (applyAiDraft(revised)) {
             if (reviseError) setAiEditStatus(`Modification appliqu\u00e9e par le moteur local (IA indisponible : ${reviseError}).`, "err");
             if (aiEditInstruction) aiEditInstruction.value = "";
