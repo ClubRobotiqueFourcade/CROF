@@ -3942,10 +3942,46 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       document.getElementById("btn-close-ai-assist").onclick = closeAiAssist;
 
       const AI_KEY_STORAGE = "crof_mistral_api_key";
+      const aiKeyStatus = document.getElementById("ai-key-status");
+      const btnAiKeyTest = document.getElementById("btn-ai-key-test");
+      const renderAiKeyStatus = () => {
+        if (!aiKeyStatus) return;
+        const saved = String(aiKeyInput?.value || "").trim();
+        aiKeyStatus.textContent = saved
+          ? "\u2705 Cl\u00e9 enregistr\u00e9e sur cet appareil"
+          : "\u26a0\ufe0f Aucune cl\u00e9 : la r\u00e9daction utilise le moteur local simple";
+      };
       if (aiKeyInput) {
         try { aiKeyInput.value = localStorage.getItem(AI_KEY_STORAGE) || ""; } catch (_) {}
         aiKeyInput.addEventListener("change", () => {
           try { localStorage.setItem(AI_KEY_STORAGE, String(aiKeyInput.value || "").trim()); } catch (_) {}
+          renderAiKeyStatus();
+        });
+        aiKeyInput.addEventListener("input", renderAiKeyStatus);
+        renderAiKeyStatus();
+      }
+      if (btnAiKeyTest) {
+        btnAiKeyTest.addEventListener("click", async () => {
+          const key = String(aiKeyInput?.value || "").trim();
+          if (!key) {
+            aiKeyStatus.className = "create-feedback err";
+            aiKeyStatus.textContent = "\u26a0\ufe0f Collez d\u2019abord votre cl\u00e9 dans le champ ci-dessus.";
+            return;
+          }
+          btnAiKeyTest.disabled = true;
+          aiKeyStatus.className = "field-hint";
+          aiKeyStatus.textContent = "Test de la cl\u00e9 aupr\u00e8s de Mistral\u2026";
+          try {
+            await mistralChatJson(key, [
+              { role: "user", content: "R\u00e9ponds uniquement par OK." }
+            ], 0, 8);
+            aiKeyStatus.className = "create-feedback ok";
+            aiKeyStatus.textContent = "\u2705 Cl\u00e9 valide : l\u2019IA compl\u00e8te (faits Wikip\u00e9dia, plan raisonneur, auto-critique) est active.";
+          } catch (error) {
+            aiKeyStatus.className = "create-feedback err";
+            aiKeyStatus.textContent = `\u274c Test \u00e9chou\u00e9 : ${aiFriendlyError(error?.message || error)}. Recr\u00e9ez une cl\u00e9 sur console.mistral.ai (API Keys) et recollez-la.`;
+          }
+          btnAiKeyTest.disabled = false;
         });
       }
 
@@ -4881,7 +4917,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const aiEditArea = document.getElementById("ai-edit-area");
       const aiEditInstruction = document.getElementById("ai-edit-instruction");
       const aiEditStatus = document.getElementById("ai-edit-status");
-      const aiReviewState = { draft: null, topic: "", coverPhoto: null, pdfUrl: "" };
+      const aiReviewState = { draft: null, topic: "", coverPhoto: null, pdfUrl: "", engine: "" };
 
       const setAiEditStatus = (message, kind = "") => {
         if (!aiEditStatus) return;
@@ -4909,7 +4945,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
         }
-        aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${blocks.join("")}`;
+        const engineLine = aiReviewState.engine === "mistral"
+          ? `<p style="margin:2px 0 8px;font-size:12px;color:#6ee7c8;">\ud83e\udd16 R\u00e9dig\u00e9 par l\u2019IA Mistral : faits Wikip\u00e9dia, plan raisonneur, auto-critique.</p>`
+          : `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 R\u00e9dig\u00e9 par le moteur local simple \u2014 collez et testez votre cl\u00e9 Mistral \u00e0 l\u2019\u00e9tape 2 pour la r\u00e9daction IA compl\u00e8te.</p>`;
+        aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${engineLine}${blocks.join("")}`;
       };
 
       const applyAiDraft = (draft) => {
@@ -5114,6 +5153,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
 
+          aiReviewState.engine = usedMistral ? "mistral" : "local";
           aiReviewState.draft = { titre, sujet, texte, tags: cleanTags };
           aiReviewState.topic = topic;
           aiReviewState.coverPhoto = coverPhoto;
