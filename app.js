@@ -1047,7 +1047,7 @@ document.addEventListener("DOMContentLoaded", () => {
       draftTags: new Set(),
       tagDeletionMode: false,
       poolDeletionMode: false,
-      tagToDelete: null,
+      tagsToDelete: new Set(),
       hiddenFilterTags: new Set(),
       customTagPool: new Set(),
       deletedTags: new Set(),
@@ -2803,7 +2803,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       bar.innerHTML = allTags.map((t) => {
         const active = state.tagDeletionMode
-          ? (state.tagToDelete === t ? "on tag-delete-selected" : "")
+          ? (state.tagsToDelete.has(t) ? "on tag-delete-selected" : "")
           : (state.tags.has(t) ? "on" : "");
         const title = state.tagDeletionMode ? `Choisir #${t} pour suppression` : `Filtrer par #${t}`;
         return `<button type="button" class="tag-btn ${active}" data-tag="${esc(t)}" title="${esc(title)}">#${esc(t)}</button>`;
@@ -2813,9 +2813,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         b.onclick = () => {
           const t = b.dataset.tag;
           if (state.tagDeletionMode) {
-            state.tagToDelete = state.tagToDelete === t ? null : t;
+            if (state.tagsToDelete.has(t)) state.tagsToDelete.delete(t); else state.tagsToDelete.add(t);
             const confirmButton = document.getElementById("btn-tag-delete-confirm");
-            confirmButton.hidden = !state.tagToDelete;
+            confirmButton.hidden = !state.tagsToDelete.size;
             renderTagsBar();
             return;
           }
@@ -3992,22 +3992,19 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               const geminiProbe = [
                 { role: "user", content: "R\u00e9ponds uniquement avec cet objet JSON : {\"ok\": true}" }
               ];
-              const geminiCandidates = pickGeminiModelCandidates(geminiIds).slice(0, 6);
+              let geminiSavedModel = "";
+              try { geminiSavedModel = String(localStorage.getItem(GEMINI_MODEL_STORAGE) || ""); } catch (_) {}
+              let geminiCandidates = pickGeminiModelCandidates(geminiIds).slice(0, 6);
+              if (geminiSavedModel && geminiIds.includes(geminiSavedModel)) geminiCandidates = [geminiSavedModel, ...geminiCandidates.filter((model) => model !== geminiSavedModel)].slice(0, 6);
               let geminiTested = "";
-              let geminiProbeError = null;
-              let geminiRealError = null;
-              for (const model of geminiCandidates) {
-                try {
-                  await geminiChatJson(key, geminiProbe, 0, 64, model);
-                  geminiTested = model;
-                  break;
-                } catch (geminiAttemptError) {
-                  geminiProbeError = geminiAttemptError;
-                  if (/API key not valid/i.test(String(geminiAttemptError?.message))) throw geminiAttemptError;
-                  if (!/HTTP 404|not found/i.test(String(geminiAttemptError?.message)) && !geminiRealError) geminiRealError = geminiAttemptError;
-                }
+              try {
+                geminiTested = await raceGeminiAttempts(geminiCandidates.map((model) => (signal) => geminiChatJson(key, geminiProbe, 0, 64, model, GEMINI_PROBE_TIMEOUT_MS, signal).then(() => model)), GEMINI_PROBE_HEDGE_MS);
+              } catch (aggregateError) {
+                const probeErrors = geminiRaceErrorList(aggregateError);
+                const probeFatal = probeErrors.find((probeError) => /API key not valid/i.test(String(probeError?.message)));
+                if (probeFatal) throw probeFatal;
+                throw probeErrors.find((probeError) => !/HTTP 404|not found/i.test(String(probeError?.message))) || probeErrors[0] || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
               }
-              if (!geminiTested) throw geminiRealError || geminiProbeError || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
               try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); } catch (_) {}
               aiKeyStatus.className = "create-feedback ok";
               aiKeyStatus.textContent = `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`;
@@ -4266,10 +4263,43 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const GEMINI_MODEL_STORAGE = "crof_gemini_model";
       const GEMINI_LIST_TIMEOUT_MS = 30000;
       const GEMINI_CHAT_TIMEOUT_MS = 90000;
-      const geminiFetch = (url, options, timeoutMs) => {
+      const GEMINI_PROBE_TIMEOUT_MS = 20000;
+      const GEMINI_PROBE_HEDGE_MS = 5000;
+      let GEMINI_HEDGE_DELAY_MS = 12000;
+      const geminiFetch = (url, options, timeoutMs, signal) => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
-        return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+        const onExternalAbort = () => controller.abort();
+        if (signal) {
+          if (signal.aborted) onExternalAbort();
+          else signal.addEventListener("abort", onExternalAbort);
+        }
+        return fetch(url, { ...options, signal: controller.signal }).finally(() => {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener("abort", onExternalAbort);
+        });
+      };
+      const geminiRaceErrorList = (error) => (Array.isArray(error?.errors) ? error.errors : [error]).filter(Boolean);
+      const raceGeminiAttempts = (tasks, hedgeDelayMs) => {
+        const controllers = [];
+        const timers = [];
+        let settled = false;
+        const attempts = tasks.map((task, index) => new Promise((resolve, reject) => {
+          const start = () => {
+            if (settled) return;
+            const controller = new AbortController();
+            controllers.push(controller);
+            task(controller.signal).then((value) => { settled = true; resolve(value); }, reject);
+          };
+          if (index === 0) { start(); return; }
+          const timer = setTimeout(start, hedgeDelayMs * index);
+          timers.push(timer);
+        }));
+        const finish = () => {
+          for (const timer of timers) clearTimeout(timer);
+          for (const controller of controllers) { try { controller.abort(); } catch (_) {} }
+        };
+        return Promise.any(attempts).finally(finish);
       };
       const geminiModelList = async (apiKey) => {
         const response = await geminiFetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
@@ -4304,7 +4334,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return ordered;
       };
 
-      const geminiChatJson = async (apiKey, messages, temperature, maxTokens, model) => {
+      const geminiChatJson = async (apiKey, messages, temperature, maxTokens, model, timeoutMs, signal) => {
         const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
         const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "") }] }));
         const body = {
@@ -4317,7 +4347,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify(body)
-        }, GEMINI_CHAT_TIMEOUT_MS);
+        }, timeoutMs || GEMINI_CHAT_TIMEOUT_MS, signal);
         if (!response.ok) {
           let detail = "";
           try {
@@ -4340,38 +4370,35 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         try { savedModel = String(localStorage.getItem(GEMINI_MODEL_STORAGE) || ""); } catch (_) {}
         const chain = [savedModel, "gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter((model, index, all) => model && all.indexOf(model) === index);
         return (async () => {
-          let lastError = null;
-          let realError = null;
-          for (const model of chain) {
-            try {
-              const result = await geminiChatJson(apiKey, messages, temperature, maxTokens, model);
-              try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
-              return result;
-            } catch (error) {
-              lastError = error;
-              if (/API key not valid/i.test(String(error?.message || ""))) throw error;
-              if (!/HTTP 404|not found/i.test(String(error?.message || "")) && !realError) realError = error;
-            }
-          }
-          if (/HTTP 404|HTTP 429|not found|HTTP 5\d\d/i.test(String(lastError?.message || ""))) {
-            try {
-              const ids = await geminiModelList(apiKey);
-              const candidates = pickGeminiModelCandidates(ids).filter((model) => !chain.includes(model)).slice(0, 6);
-              for (const model of candidates) {
-                try {
-                  const result = await geminiChatJson(apiKey, messages, temperature, maxTokens, model);
-                  try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
-                  return result;
-                } catch (candidateError) {
-                  lastError = candidateError;
-                  if (/API key not valid/i.test(String(candidateError?.message || ""))) throw candidateError;
+          try {
+            const winner = await raceGeminiAttempts(chain.map((model) => (signal) => geminiChatJson(apiKey, messages, temperature, maxTokens, model, GEMINI_CHAT_TIMEOUT_MS, signal).then((parsed) => ({ model, parsed }))), GEMINI_HEDGE_DELAY_MS);
+            try { localStorage.setItem(GEMINI_MODEL_STORAGE, winner.model); } catch (_) {}
+            return winner.parsed;
+          } catch (aggregateError) {
+            const errors = geminiRaceErrorList(aggregateError);
+            const fatal = errors.find((error) => /API key not valid/i.test(String(error?.message || "")));
+            if (fatal) throw fatal;
+            const realError = errors.find((error) => !/HTTP 404|not found/i.test(String(error?.message || "")));
+            const lastError = errors[errors.length - 1];
+            if (/HTTP 404|HTTP 429|not found|HTTP 5\d\d/i.test(String((realError || lastError)?.message || ""))) {
+              try {
+                const ids = await geminiModelList(apiKey);
+                const candidates = pickGeminiModelCandidates(ids).filter((model) => !chain.includes(model)).slice(0, 6);
+                for (const model of candidates) {
+                  try {
+                    const parsed = await geminiChatJson(apiKey, messages, temperature, maxTokens, model);
+                    try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+                    return parsed;
+                  } catch (candidateError) {
+                    if (/API key not valid/i.test(String(candidateError?.message || ""))) throw candidateError;
+                  }
                 }
+              } catch (listError) {
+                if (/API key not valid/i.test(String(listError?.message || ""))) throw listError;
               }
-            } catch (listError) {
-              if (/API key not valid/i.test(String(listError?.message || ""))) throw listError;
             }
+            throw realError || lastError || new Error("HTTP 403");
           }
-          throw realError || lastError || new Error("HTTP 403");
         })();
       };
 
@@ -4388,7 +4415,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       async function fetchWikiFacts(subject) {
         try {
           const url = `https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(String(subject || "").slice(0, 300))}&gsrlimit=2&prop=extracts&exintro=1&explaintext=1`;
-          const response = await fetch(url);
+          const wikiController = new AbortController();
+          const wikiTimer = setTimeout(() => wikiController.abort(), 10000);
+          const response = await fetch(url, { signal: wikiController.signal }).finally(() => clearTimeout(wikiTimer));
           if (!response.ok) return "";
           const payload = await response.json();
           const pages = payload?.query?.pages ? Object.values(payload.query.pages) : [];
@@ -5734,34 +5763,38 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const deleteTagStatus = document.getElementById("tag-delete-status");
       deleteTagModeButton.onclick = () => {
         state.tagDeletionMode = !state.tagDeletionMode;
-        // If a filter chip was already selected, carry it into delete mode.
-        state.tagToDelete = state.tagDeletionMode && state.tags.size === 1 ? [...state.tags][0] : null;
-        deleteTagConfirmButton.hidden = !state.tagToDelete;
+        state.tagsToDelete = new Set(state.tagDeletionMode ? [...state.tags] : []);
+        deleteTagConfirmButton.hidden = !state.tagDeletionMode || !state.tagsToDelete.size;
         deleteTagModeButton.setAttribute("aria-pressed", String(state.tagDeletionMode));
         deleteTagStatus.textContent = state.tagDeletionMode
-          ? (state.tagToDelete ? `#${state.tagToDelete} selectionne. Confirme pour le retirer de ta liste.` : "Choisis le tag a retirer. Si tu l'avais deja filtre, il est selectionne automatiquement.")
+          ? (state.tagsToDelete.size ? `${state.tagsToDelete.size} tag(s) pr\u00e9s\u00e9lectionn\u00e9(s) depuis ton filtre actif : coche ceux \u00e0 retirer, puis confirme.` : "Coche un ou plusieurs tags \u00e0 retirer, puis confirme.")
           : "";
         renderTagsBar();
       };
       deleteTagConfirmButton.onclick = () => {
-        const tag = state.tagToDelete;
-        if (!tag || !state.tagDeletionMode) return;
-        if (!window.confirm(`Retirer #${tag} de ta liste de tags ? Les annonces ne seront pas modifiees.`)) return;
-        state.hiddenFilterTags.add(String(tag).trim().toLocaleLowerCase("fr"));
+        const tags = [...state.tagsToDelete];
+        if (!tags.length || !state.tagDeletionMode) return;
+        const label = tags.length === 1 ? `#${tags[0]}` : `${tags.length} tags (${tags.map((t) => `#${t}`).join(", ")})`;
+        if (!window.confirm(`Retirer ${label} de ta liste de tags ? Les annonces ne seront pas modifi\u00e9es.`)) return;
+        for (const tag of tags) {
+          state.hiddenFilterTags.add(String(tag).trim().toLocaleLowerCase("fr"));
+          state.tags.delete(tag);
+        }
         try {
           localStorage.setItem("crof-hidden-filter-tags-v1", JSON.stringify([...state.hiddenFilterTags]));
         } catch (error) {
           deleteTagStatus.textContent = "Impossible d'enregistrer ce choix sur cet appareil.";
           return;
         }
-        state.tags.delete(tag);
-        state.tagToDelete = null;
+        state.tagsToDelete = new Set();
         deleteTagConfirmButton.hidden = true;
         deleteTagModeButton.setAttribute("aria-pressed", "false");
         state.tagDeletionMode = false;
         renderTagsBar();
         renderFeed();
-        deleteTagStatus.textContent = `#${tag} a ete retire de ta liste. Les annonces restent intactes.`;
+        deleteTagStatus.textContent = tags.length === 1
+          ? `#${tags[0]} a \u00e9t\u00e9 retir\u00e9 de ta liste. Les annonces restent intactes.`
+          : `${tags.length} tags ont \u00e9t\u00e9 retir\u00e9s de ta liste. Les annonces restent intactes.`;
       };
 
       document.getElementById("btn-reset").onclick = () => {
