@@ -4059,6 +4059,30 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return "Concr\u00e8tement, tout part d\u2019une id\u00e9e croqu\u00e9e sur le coin d\u2019une table : choix des composants, conception, impression et usinage des pi\u00e8ces, c\u00e2blage, puis premiers essais. Entre chaque \u00e9tape, on teste, on d\u00e9monte, on recommence \u2014 c\u2019est l\u00e0 que les progr\u00e8s se jouent vraiment.";
       }
 
+      function aiTipsList(subject) {
+        const s = normalizeSearch(subject);
+        if (/compet|concour|match|tournoi/.test(s)) return [
+          "Bloquer des cr\u00e9neaux courts de mise au point plut\u00f4t qu\u2019une longue s\u00e9ance non structur\u00e9e.",
+          "Pr\u00e9parer un jeu de pi\u00e8ces et d\u2019outils de rechange pour les r\u00e9parations de derni\u00e8re minute.",
+          "R\u00e9p\u00e9ter le parcours complet en conditions r\u00e9elles, chronom\u00e8tre en main."
+        ];
+        if (/ia|intelligence|artifici|program|algorith|code|informat/.test(s)) return [
+          "Versionner le code apr\u00e8s chaque modification pour pouvoir revenir en arri\u00e8re.",
+          "Tester chaque nouvelle fonction seule sur un petit sc\u00e9nario avant de tout int\u00e9grer.",
+          "Lire les messages d\u2019erreur en entier : ils indiquent presque toujours o\u00f9 chercher."
+        ];
+        if (/capteur|soudure|imprimante|impression|fabrication|chassis|montage|electro|mecan/.test(s)) return [
+          "V\u00e9rifier chaque connexion et soudure avant de mettre le robot sous tension.",
+          "Tester les capteurs un par un avec un affichage s\u00e9rie avant de tout brancher.",
+          "Noter les r\u00e9glages de chaque essai pour comparer les r\u00e9sultats d\u2019une s\u00e9ance \u00e0 l\u2019autre."
+        ];
+        return [
+          "Commencer par un cahier des charges simple et le faire valider par l\u2019\u00e9quipe.",
+          "Prototyper une partie \u00e0 la fois pour isoler les probl\u00e8mes plus vite.",
+          "Documenter les branchements et les r\u00e9glages au fur et \u00e0 mesure."
+        ];
+      }
+
       function draftLocalAnnouncement(topic) {
         const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
         const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -4095,12 +4119,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         };
         const openerHash = [...aiSentenceKey(subject)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
         const openers = aiIsQuestion(mainAspect) ? [
-          `Une grande question revient au local en ce moment : ${lcFirst(mainAspect)}. Les s\u00e9ances tentent d\u2019y r\u00e9pondre, essai apr\u00e8s essai.`,
-          `Le club s\u2019attaque cette semaine \u00e0 une question de taille : ${lcFirst(mainAspect)}. Autant dire que les d\u00e9bats sont anim\u00e9s autour de l\u2019\u00e9tabli.`
+          `Une grande question revient au local en ce moment : **${lcFirst(mainAspect)}**. Les s\u00e9ances tentent d\u2019y r\u00e9pondre, essai apr\u00e8s essai.`,
+          `Le club s\u2019attaque cette semaine \u00e0 une question de taille : **${lcFirst(mainAspect)}**. Autant dire que les d\u00e9bats sont anim\u00e9s autour de l\u2019\u00e9tabli.`
         ] : [
-          `Cette semaine, le club met en avant un th\u00e8me de fond : ${mainAspect}. Les discussions et les s\u00e9ances s\u2019en nourrissent.`,
-          `Au CROF, un sujet occupe l\u2019actualit\u00e9 de la p\u00e9riode : ${mainAspect}. Entre deux s\u00e9ances, il revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
-          `Nouvelle page dans la vie du club : ${mainAspect} passe au centre des ateliers et des \u00e9changes.`
+          `Cette semaine, le club met en avant un th\u00e8me de fond : **${mainAspect}**. Les discussions et les s\u00e9ances s\u2019en nourrissent.`,
+          `Au CROF, un sujet occupe l\u2019actualit\u00e9 de la p\u00e9riode : **${mainAspect}**. Entre deux s\u00e9ances, il revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
+          `Nouvelle page dans la vie du club : **${mainAspect}** passe au centre des ateliers et des \u00e9changes.`
         ];
         pushParagraph(openers[openerHash % openers.length]);
         if (secondaryAspects[0]) {
@@ -4124,6 +4148,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           ];
           pushParagraph(explainers[openerHash % explainers.length]);
         }
+        pushParagraph(`## ${capFirst(mainAspect)} : les r\u00e9flexes qui comptent`);
+        pushParagraph(aiTipsList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
         pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
         pushParagraph(aiCategoryParagraph(aspects.join(" ") || cleanTopic));
@@ -4152,8 +4178,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             model: "mistral-large-latest",
             temperature: 0.7,
             messages: [
-              { role: "system", content: "Tu es journaliste au CROF, un club de robotique. Tu r\u00e9diges des annonces publiables, vivantes et bien construites. R\u00e8gles absolues : ne recopie jamais la consigne de l\u2019utilisateur, ne r\u00e9p\u00e8te jamais deux fois la m\u00eame phrase, d\u00e9veloppe vraiment le sujet (contexte, d\u00e9roul\u00e9, points marquants, prochaines \u00e9tapes) et varie le vocabulaire. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
-              { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res, reformul\u00e9 avec tes propres mots", "sujet": "une phrase de r\u00e9sum\u00e9 originale", "texte": "un article complet de 4 \u00e0 6 paragraphes distincts s\u00e9par\u00e9s par une ligne vide, sans jamais r\u00e9p\u00e9ter une phrase ni recopier le sujet tel quel, ton vivant et concret", "tags": ["entre 1 et 5 tags courts, sans #"], "image_mots": ["2 ou 3 mots-cl\u00e9s d\u2019images diff\u00e9rents, en fran\u00e7ais, pour illustrer l\u2019article (exemples : robot, comp\u00e9tition, soudure)"]}` }
+              { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : donne des conseils pratiques de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec les vrais termes techniques rendus compr\u00e9hensibles. 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. Ne recopie jamais la consigne de l\u2019utilisateur et ne r\u00e9p\u00e8te jamais deux fois la m\u00eame phrase. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
+              { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
             ]
           })
         });
@@ -4164,17 +4190,19 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!jsonMatch) throw new Error("R\u00e9ponse IA inattendue.");
         const parsed = JSON.parse(jsonMatch[0]);
         if (!parsed || typeof parsed !== "object") throw new Error("R\u00e9ponse IA vide.");
+        if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
+        if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
       }
 
       function sanitizeAiDraft(draft, topic) {
         const fallback = draftLocalAnnouncement(topic);
         const instructionKeys = new Set(String(topic || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter((k) => k && k.length >= 20));
-        const cleanSentences = (text) => {
+        const cleanLines = (text) => {
           const seen = new Set();
           const out = [];
-          for (const sentence of String(text || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)) {
-            const trimmed = sentence.trim();
+          for (const line of String(text || "").split("\n")) {
+            const trimmed = line.trim();
             if (!trimmed) continue;
             const key = aiSentenceKey(trimmed);
             if (key) {
@@ -4183,9 +4211,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
             out.push(trimmed);
           }
-          return out.join(" ");
+          return out.join("\n");
         };
-        const cleanTexte = String(draft.texte || "").split(/\n\s*\n/).map((para) => cleanSentences(para)).filter(Boolean).join("\n\n");
+        const cleanTexte = String(draft.texte || "").split(/\n\s*\n/).map((para) => cleanLines(para)).filter(Boolean).join("\n\n");
         let titre = String(draft.titre || "").trim();
         let sujet = String(draft.sujet || "").trim();
         if (instructionKeys.has(aiSentenceKey(titre))) titre = fallback.titre;
@@ -4206,8 +4234,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             model: "mistral-large-latest",
             temperature: 0.5,
             messages: [
-              { role: "system", content: "Tu es journaliste au CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, sans te r\u00e9p\u00e9ter et sans recopier la demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
-              { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nTexte :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON : {"titre": "...", "sujet": "...", "texte": "texte r\u00e9vis\u00e9 de 3 \u00e0 6 paragraphes s\u00e9par\u00e9s par une ligne vide", "tags": ["tags mis \u00e0 jour"]}` }
+              { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
+              { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
             ]
           })
         });
@@ -4218,8 +4246,33 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!jsonMatch) throw new Error("R\u00e9ponse IA inattendue.");
         const parsed = JSON.parse(jsonMatch[0]);
         if (!parsed || typeof parsed !== "object") throw new Error("R\u00e9ponse IA vide.");
+        if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
+        if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
       }
+
+      const aiHtmlToText = (html) => {
+        let out = String(html || "");
+        out = out.replace(/<\s*h2[^>]*>/gi, "\n\n## ").replace(/<\s*h3[^>]*>/gi, "\n\n### ");
+        out = out.replace(/<\s*li[^>]*>/gi, "\n- ");
+        out = out.replace(/<\s*blockquote[^>]*>/gi, "\n\n> ").replace(/<\/\s*blockquote[^>]*>/gi, "\n");
+        out = out.replace(/<\s*p[^>]*>/gi, "\n\n");
+        out = out.replace(/<\s*(ul|ol)[^>]*>/gi, "\n\n");
+        out = out.replace(/<\/\s*(h2|h3|p|li|ul|ol)[^>]*>/gi, "\n");
+        out = out.replace(/<\s*strong[^>]*>/gi, "**").replace(/<\/\s*strong[^>]*>/gi, "**");
+        out = out.replace(/<\s*code[^>]*>/gi, "").replace(/<\/\s*code[^>]*>/gi, "");
+        out = out.replace(/<[^>]+>/g, " ");
+        out = out.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
+        out = out.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
+        return out.split("\n").map((line) => line.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      };
+
+      const aiTextForPost = (texte) => String(texte || "").split("\n").map((line) => {
+        const t = line.trim();
+        if (/^###\s+/.test(t)) return t.replace(/^###\s+/, "");
+        if (/^##\s+/.test(t)) return t.replace(/^##\s+/, "");
+        return t;
+      }).join("\n").replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
 
       const reviseLocalDraft = (draft, instruction) => {
         const inst = normalizeSearch(instruction);
@@ -4494,8 +4547,59 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         addBlock(String(title || "Article du CROF"), "F1", 19, 24, 0, "0.106 0.063 0.208");
         addBlock(`Par ${String(memberName || "").trim() || "Le club"} \u00b7 ${getLocalToday()}`, "F3", 10, 14, 6, "0.42 0.42 0.47");
         if (String(sujet || "").trim()) addBlock(sujet, "F3", 11.5, 16, 10, "0.25 0.25 0.30");
-        for (const paragraph of String(bodyText || "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean)) {
-          addBlock(paragraph, "F2", 11, 15.5, 9, "0.13 0.13 0.15");
+        const aiPdfLineRuns = (line) => {
+          const runs = [];
+          const parts = String(line || "").split("**");
+          for (let i = 0; i < parts.length; i += 1) {
+            if (parts[i]) runs.push({ text: parts[i], bold: i % 2 === 1 });
+          }
+          return runs;
+        };
+        const addRunsBlock = (runs, size, lead, spaceBefore, color, opts = {}) => {
+          const indent = opts.indent || 0;
+          const maxWidth = pageW - 2 * marginX - indent;
+          const lines = [];
+          let current = [];
+          let currentWidth = 0;
+          for (const run of runs) {
+            for (const word of String(run.text).split(/\s+/).filter(Boolean)) {
+              let wordWidth = 0;
+              for (const ch of word) wordWidth += aiPdfCharWidth(ch, size, run.bold);
+              if (current.length) {
+                const spaceWidth = aiPdfCharWidth(" ", size, current[current.length - 1].bold);
+                if (currentWidth + spaceWidth + wordWidth > maxWidth) {
+                  lines.push(current);
+                  current = [];
+                  currentWidth = 0;
+                } else {
+                  current.push({ text: " ", bold: run.bold });
+                  currentWidth += spaceWidth;
+                }
+              }
+              current.push({ text: word, bold: run.bold });
+              currentWidth += wordWidth;
+            }
+          }
+          if (current.length) lines.push(current);
+          for (const [index, lineRuns] of lines.entries()) {
+            items.push({ runs: lineRuns, size, lead, spaceBefore: index === 0 ? spaceBefore : 0, color, indent, italic: !!opts.italic });
+          }
+        };
+        for (const paragraph of String(bodyText || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
+          for (const line of paragraph.split("\n").map((l) => l.trim()).filter(Boolean)) {
+            let content = line;
+            let size = 11, lead = 15.5, spaceBefore = 9, color = "0.13 0.13 0.15";
+            let forcedBold = false, italic = false, indent = 0;
+            if (/^###\s+/.test(content)) { content = content.replace(/^###\s+/, ""); size = 12.5; lead = 17; spaceBefore = 12; color = "0.106 0.063 0.208"; forcedBold = true; }
+            else if (/^##\s+/.test(content)) { content = content.replace(/^##\s+/, ""); size = 14; lead = 19; spaceBefore = 14; color = "0.106 0.063 0.208"; forcedBold = true; }
+            else if (/^-\s+/.test(content)) { content = "\u00b7 " + content.replace(/^-\s+/, ""); spaceBefore = 3; indent = 10; }
+            else if (/^>\s+/.test(content)) { content = content.replace(/^>\s+/, ""); color = "0.35 0.35 0.42"; italic = true; spaceBefore = 8; indent = 10; }
+            const runs = aiPdfLineRuns(content).map((run) => ({ ...run, text: aiPdfSanitize(run.text) })).filter((run) => run.text);
+            if (!runs.length) continue;
+            if (forcedBold) addRunsBlock(runs.map((run) => ({ text: run.text, bold: true })), size, lead, spaceBefore, color, { indent });
+            else if (italic) addRunsBlock(runs.map((run) => ({ text: run.text, bold: false })), size, lead, spaceBefore, color, { indent, italic: true });
+            else addRunsBlock(runs, size, lead, spaceBefore, color, { indent });
+          }
         }
         if (items.length < 2) return null;
 
@@ -4527,7 +4631,18 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             cmds.push(`0.106 0.063 0.208 RG 1.2 w ${imgX} ${imgY} ${imageDrawW} ${imageDrawH} re S 0 0 0 RG`);
           }
           for (const item of pageLineItems) {
-            cmds.push(`${item.color} rg BT /${item.font} ${item.size} Tf 1 0 0 1 ${marginX} ${item.y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+            if (item.runs) {
+              let x = marginX + (item.indent || 0);
+              for (const run of item.runs) {
+                const fontName = run.bold ? "F1" : (item.italic ? "F3" : "F2");
+                cmds.push(`${item.color} rg BT /${fontName} ${item.size} Tf 1 0 0 1 ${x.toFixed(1)} ${item.y.toFixed(1)} Tm (${aiPdfEscape(run.text)}) Tj ET`);
+                let runWidth = 0;
+                for (const ch of run.text) runWidth += aiPdfCharWidth(ch, item.size, run.bold);
+                x += runWidth;
+              }
+            } else {
+              cmds.push(`${item.color} rg BT /${item.font} ${item.size} Tf 1 0 0 1 ${marginX} ${item.y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+            }
           }
           cmds.push(`0.78 0.78 0.82 RG 0.8 w ${marginX} 52 m ${pageW - marginX} 52 l S 0 0 0 RG`);
           cmds.push(`BT /F3 8 Tf 0.45 0.45 0.5 rg 1 0 0 1 ${marginX} 40 Tm (${aiPdfEscape(aiPdfSanitize("Article g\u00e9n\u00e9r\u00e9 par l\u2019assistant IA du CROF"))}) Tj ET`);
@@ -4680,9 +4795,20 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const draft = aiReviewState.draft;
         if (!draft) { aiReviewSection.hidden = true; return; }
         aiReviewSection.hidden = false;
-        const paragraphs = String(draft.texte || "").split(/\n\s*\n/).filter(Boolean)
-          .map((p) => `<p style="margin:6px 0;">${escapeAiHtml(p)}</p>`).join("");
-        aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${paragraphs}`;
+        const inlineAi = (text) => escapeAiHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        const blocks = [];
+        for (const paragraph of String(draft.texte || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
+          const lines = paragraph.split("\n").map((l) => l.trim()).filter(Boolean);
+          if (lines.length && lines.every((l) => /^-\s+/.test(l))) {
+            blocks.push(`<ul style="margin:6px 0 6px 18px;">${lines.map((l) => `<li style="margin:3px 0;">${inlineAi(l.replace(/^-\s+/, ""))}</li>`).join("")}</ul>`);
+          } else {
+            for (const line of lines) {
+              if (/^##+\s+/.test(line)) blocks.push(`<p style="margin:10px 0 4px;font-weight:700;color:#b8a6e8;">${inlineAi(line.replace(/^##+\s+/, ""))}</p>`);
+              else blocks.push(`<p style="margin:6px 0;">${inlineAi(line)}</p>`);
+            }
+          }
+        }
+        aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${blocks.join("")}`;
       };
 
       const applyAiDraft = (draft) => {
@@ -4692,7 +4818,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!titre || !sujet || !texte) return false;
         document.getElementById("a-titre").value = titre;
         document.getElementById("a-sujet").value = sujet;
-        document.getElementById("a-texte").value = texte;
+        document.getElementById("a-texte").value = aiTextForPost(texte);
         const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
           .map((tag) => normalizeTag(tag))
           .filter(Boolean))].slice(0, 5);
@@ -4820,7 +4946,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           document.getElementById("a-membre").value = state.profileName;
           document.getElementById("a-titre").value = titre;
           document.getElementById("a-sujet").value = sujet;
-          document.getElementById("a-texte").value = texte;
+          document.getElementById("a-texte").value = aiTextForPost(texte);
           const aiDateInput = document.getElementById("a-date");
           if (aiDateInput) aiDateInput.value = getLocalToday();
           state.draftTags.clear();
