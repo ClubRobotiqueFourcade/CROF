@@ -4264,10 +4264,17 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
 
       const GEMINI_MODEL_STORAGE = "crof_gemini_model";
+      const GEMINI_LIST_TIMEOUT_MS = 30000;
+      const GEMINI_CHAT_TIMEOUT_MS = 90000;
+      const geminiFetch = (url, options, timeoutMs) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+      };
       const geminiModelList = async (apiKey) => {
-        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+        const response = await geminiFetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
           headers: { "x-goog-api-key": apiKey }
-        });
+        }, GEMINI_LIST_TIMEOUT_MS);
         if (!response.ok) {
           let detail = "";
           try {
@@ -4306,11 +4313,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         };
         if (/^gemini-2\.5.+flash/i.test(model || "")) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
         if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-2.0-flash")}:generateContent`, {
+        const response = await geminiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-2.0-flash")}:generateContent`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify(body)
-        });
+        }, GEMINI_CHAT_TIMEOUT_MS);
         if (!response.ok) {
           let detail = "";
           try {
@@ -4506,6 +4513,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
         if (/HTTP 5\d\d/.test(text)) return "service IA momentan\u00e9ment indisponible";
         if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return "connexion \u00e0 l\u2019IA impossible";
+        if (/aborted|AbortError|timeout|d\u00e9lai/i.test(text)) return "l\u2019IA a mis trop de temps \u00e0 r\u00e9pondre : r\u00e9essayez dans quelques secondes";
         return text;
       };
 
