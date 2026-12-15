@@ -3961,7 +3961,47 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       function extractAiSubject(topic) {
         const text = String(topic || "").replace(/\s+/g, " ").trim();
-        return text.replace(AI_INSTRUCTION_RE, "").trim() || text;
+        const stripped = text.replace(AI_INSTRUCTION_RE, "").trim() || text;
+        return aiCleanStyleDirectives(stripped) || stripped;
+      }
+
+      const aiCleanStyleDirectives = (text) => {
+        let out = String(text || "");
+        out = out.replace(/\b(?:vulgaris[\p{L}\p{M}]*|simplifi[\p{L}\p{M}]*|vulgarisation|d\u00e9taill[\p{L}\p{M}]*|accessibl[\p{L}\p{M}]*|p\u00e9dagogiqu[\p{L}\p{M}]*)(?:\s+(?:mais|et|ou|puis)\s+(?:en\s+)?(?:[\p{L}\p{M}]+\s+)?[\p{L}\p{M}]+)?(?:\s+(?:aux|pour)\s+(?:d\u00e9butants?|jeunes?|tous|grands?))?/giu, "");
+        out = out.replace(/^(?:sur|concernant)\s+/i, "");
+        out = out.replace(/\b(?:la\s+)?(?:fa\u00e7on|mani\u00e8re)\s+dont\b/gi, "comment");
+        return out.replace(/\s+/g, " ").replace(/\s+([,;:.!?])/g, "$1").trim();
+      };
+
+      const aiBalanceParens = (text) => {
+        let out = String(text || "");
+        const opens = (out.match(/\(/g) || []).length;
+        const closes = (out.match(/\)/g) || []).length;
+        if (opens > closes) out = out.replace(/\(+\s*$/, "").trim();
+        else if (closes > opens) out = out.replace(/^\s*\)+/, "").trim();
+        return out;
+      };
+
+      function splitAiSegments(text) {
+        const parts = [];
+        let current = "";
+        let depth = 0;
+        const chars = [...String(text || "")];
+        for (let i = 0; i < chars.length; i += 1) {
+          const ch = chars[i];
+          if (ch === "(" || ch === "[") depth += 1;
+          else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+          const isSeparator = depth === 0 && (ch === ":" || ch === ";" || ch === ",");
+          const isDash = depth === 0 && (ch === "\u2014" || ch === "-") && (i === 0 || /\s/.test(chars[i - 1] || ""));
+          if (isSeparator || isDash) {
+            if (current.trim()) parts.push(current);
+            current = "";
+            continue;
+          }
+          current += ch;
+        }
+        if (current.trim()) parts.push(current);
+        return parts;
       }
 
       const aiStripQuotes = (text) => String(text || "").replace(/^[\s'\u2019"\u00ab\u00bb\u201c\u201d(-]+/, "").replace(/[\s'\u2019"\u00ab\u00bb\u201c\u201d]+$/, "").trim();
@@ -3983,8 +4023,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const aiIsQuestion = (phrase) => /^(comment|pourquoi|quand|quel\w*|est-ce|ce\s+que)/i.test(String(phrase || "").trim());
 
       function splitAiAspects(subject) {
-        const parts = subject.split(/[:;]\s*|\s+\u2014\s+|\s+-\s+/).flatMap((part) => part.split(/\s*,\s+/))
-          .map((p) => aiStripQuotes(p.replace(AI_INSTRUCTION_RE, "")))
+        const parts = splitAiSegments(subject)
+          .map((p) => aiBalanceParens(aiStripQuotes(p.replace(AI_INSTRUCTION_RE, ""))))
+          .map((p) => aiCleanStyleDirectives(p))
           .filter((p) => p.length >= 8);
         const aspects = [];
         const seenWordSets = [];
@@ -4006,6 +4047,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       function aiCategoryParagraph(subject) {
         const s = normalizeSearch(subject);
         if (/compet|concour|match|tournoi/.test(s)) return "L\u2019\u00e9ch\u00e9ance comp\u00e9titive approche : entra\u00eenements r\u00e9guliers, mise au point des robots et r\u00e9p\u00e9titions seront au programme des prochaines s\u00e9ances pour aborder l\u2019\u00e9v\u00e9nement sereinement.";
+        if (/ia|intelligence|artifici|algorith|machine/.test(s)) return "C\u00f4t\u00e9 intelligence artificielle, chacun avance \u00e0 son rythme : les plus avanc\u00e9s partagent leurs astuces, les nouveaux apprennent, et les r\u00e9sultats se voient s\u00e9ance apr\u00e8s s\u00e9ance.";
         if (/atelier|soudure|imprimante|impression|fabrication|chassis|capteur|programm/.test(s)) return "C\u00f4t\u00e9 atelier, chaque s\u00e9ance permet d\u2019avancer concr\u00e8tement : tests, ajustements et partage d\u2019astuces entre membres rythment la vie du local.";
         if (/reunion|assemblee|bureau|inscription|calendrier|planning/.test(s)) return "Les informations pratiques seront pr\u00e9cis\u00e9es au fil des jours : gardez un \u0153il sur les prochaines annonces du club pour ne rien manquer.";
         return "Les prochaines s\u00e9ances seront l\u2019occasion d\u2019approfondir le sujet : chacun est invit\u00e9 \u00e0 apporter ses id\u00e9es, ses questions et sa bonne humeur au local.";
@@ -4030,10 +4072,17 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (titleBase.length > 70) titleBase = `${titleBase.slice(0, 67).replace(/\s+\S*$/, "").trim()}\u2026`;
         const titre = capFirst(titleBase);
 
-        const sujetBase = secondaryAspects[0]
-          ? `${capFirst(secondaryAspects[0])} : un point cl\u00e9 ${aiDe(mainAspect)}`
-          : `Le club revient sur un sujet de fond : ${mainAspect}`;
-        const sujet = `${sujetBase.replace(/[.!?]*$/, "")}.`.slice(0, 150);
+        let sujetBase;
+        if (aiIsQuestion(mainAspect)) {
+          sujetBase = capFirst(mainAspect);
+        } else if (secondaryAspects[0] && !aiIsQuestion(secondaryAspects[0])) {
+          sujetBase = `${capFirst(mainAspect)} : ${lcFirst(secondaryAspects[0])}`;
+        } else if (secondaryAspects[0]) {
+          sujetBase = `${capFirst(mainAspect)} : une question au c\u0153ur des s\u00e9ances`;
+        } else {
+          sujetBase = `Le club revient sur un sujet de fond : ${mainAspect}`;
+        }
+        const sujet = `${sujetBase.replace(/\s+/g, " ").replace(/[.!?]*$/, "").trim()}.`.slice(0, 150);
 
         const paragraphs = [];
         const usedKeys = new Set(cleanTopic.split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter(Boolean));
@@ -4045,7 +4094,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           return true;
         };
         const openerHash = [...aiSentenceKey(subject)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-        const openers = [
+        const openers = aiIsQuestion(mainAspect) ? [
+          `Une grande question revient au local en ce moment : ${lcFirst(mainAspect)}. Les s\u00e9ances tentent d\u2019y r\u00e9pondre, essai apr\u00e8s essai.`,
+          `Le club s\u2019attaque cette semaine \u00e0 une question de taille : ${lcFirst(mainAspect)}. Autant dire que les d\u00e9bats sont anim\u00e9s autour de l\u2019\u00e9tabli.`
+        ] : [
           `Cette semaine, le club met en avant un th\u00e8me de fond : ${mainAspect}. Les discussions et les s\u00e9ances s\u2019en nourrissent.`,
           `Au CROF, un sujet occupe l\u2019actualit\u00e9 de la p\u00e9riode : ${mainAspect}. Entre deux s\u00e9ances, il revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
           `Nouvelle page dans la vie du club : ${mainAspect} passe au centre des ateliers et des \u00e9changes.`
@@ -4064,6 +4116,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           } else {
             pushParagraph(`Au fil des ateliers, tout cela devient naturellement un r\u00e9flexe \u2014 notamment ${aiStripQuotes(secondaryAspects[1])} \u2014 et le meilleur endroit pour le travailler reste le local.`);
           }
+        }
+        if (!aiIsQuestion(mainAspect) && paragraphs.length < 5) {
+          const explainers = [
+            `Concr\u00e8tement, ${lcFirst(mainAspect)}, c\u2019est un sujet o\u00f9 tout se touche\u00a0: un peu de m\u00e9canique, un peu d\u2019\u00e9lectronique, beaucoup d\u2019essais \u2014 et surtout l\u2019envie de comprendre comment \u00e7a marche.`,
+            `Pour bien visualiser le sujet\u00a0: ${lcFirst(mainAspect)} touche \u00e0 la fois \u00e0 la m\u00e9canique, \u00e0 l\u2019\u00e9lectronique et \u00e0 la programmation. Chacun y trouve son terrain de jeu, d\u00e9butant comme v\u00e9t\u00e9ran du local.`
+          ];
+          pushParagraph(explainers[openerHash % explainers.length]);
         }
         pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
@@ -4108,6 +4167,34 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return parsed;
       }
 
+      function sanitizeAiDraft(draft, topic) {
+        const fallback = draftLocalAnnouncement(topic);
+        const instructionKeys = new Set(String(topic || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter((k) => k && k.length >= 20));
+        const cleanSentences = (text) => {
+          const seen = new Set();
+          const out = [];
+          for (const sentence of String(text || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/)) {
+            const trimmed = sentence.trim();
+            if (!trimmed) continue;
+            const key = aiSentenceKey(trimmed);
+            if (key) {
+              if (seen.has(key) || instructionKeys.has(key)) continue;
+              seen.add(key);
+            }
+            out.push(trimmed);
+          }
+          return out.join(" ");
+        };
+        const cleanTexte = String(draft.texte || "").split(/\n\s*\n/).map((para) => cleanSentences(para)).filter(Boolean).join("\n\n");
+        let titre = String(draft.titre || "").trim();
+        let sujet = String(draft.sujet || "").trim();
+        if (instructionKeys.has(aiSentenceKey(titre))) titre = fallback.titre;
+        if (instructionKeys.has(aiSentenceKey(sujet))) sujet = fallback.sujet;
+        if (!titre) titre = fallback.titre;
+        if (!sujet) sujet = fallback.sujet;
+        return { ...draft, titre, sujet, texte: cleanTexte || fallback.texte };
+      }
+
       const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "etre", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apres", "avant", "pendant", "atelier", "annonce", "aussi", "mais"]);
 
       function deriveAiImageKeywords(topic, max = 3) {
@@ -4146,28 +4233,61 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return photos;
       }
 
-      async function searchAiPhotos(query) {
+      const AI_PHOTO_RELEVANCE_MIN = 2;
+
+      const AI_PHOTO_EN_WORDS = new Map([
+        ["capteur", "sensors"], ["capteurs", "sensors"],
+        ["perception", "perception"],
+        ["robotique", "robotics"], ["robot", "robot"], ["robots", "robots"],
+        ["soudure", "soldering"], ["electronique", "electronics"],
+        ["imprimante", "3d printer"], ["impression", "3d printing"],
+        ["programmation", "programming"], ["programme", "programming"],
+        ["competition", "robot competition"], ["concours", "robot competition"], ["compet", "robot competition"],
+        ["lidar", "lidar"], ["laser", "laser"],
+        ["drone", "drone"], ["drones", "drones"],
+        ["ia", "artificial intelligence"], ["intelligence", "artificial intelligence"], ["artificielle", "artificial intelligence"], ["artificiel", "artificial intelligence"],
+        ["mecanique", "mechanical engineering"], ["moteur", "engine"], ["moteurs", "engine"],
+        ["batterie", "battery"], ["batteries", "battery"],
+        ["vision", "machine vision"], ["camera", "camera"], ["cameras", "camera"],
+        ["arduino", "arduino"], ["raspberry", "raspberry"], ["code", "code"],
+        ["informatique", "computer"], ["salon", "robotics exhibition"], ["exposition", "robotics exhibition"]
+      ]);
+
+      const translateAiQuery = (query) => {
+        const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
+        if (!words.length) return "";
+        return [...new Set(words.map((w) => AI_PHOTO_EN_WORDS.get(w) || w))].join(" ");
+      };
+
+      async function searchCommonsPhotos(query) {
         const cleanQuery = String(query || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
         if (!cleanQuery) return [];
-        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanQuery} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1200&format=json&origin=*`;
+        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanQuery} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiextmetadatafilter=ImageDescription|ObjectName&iiurlwidth=1200&format=json&origin=*`;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
         try {
           const response = await fetch(apiUrl, { signal: controller.signal });
           if (!response.ok) return [];
           const payload = await response.json();
-          const queryWords = normalizeSearch(cleanQuery).split(/\s+/).filter(Boolean);
+          const queryWords = normalizeSearch(cleanQuery).split(/\s+/).filter((w) => w.length >= 3);
           return Object.values(payload?.query?.pages || {})
-            .map((page) => ({ info: page?.imageinfo?.[0], title: String(page?.title || "") }))
+            .map((page) => {
+              const info = page?.imageinfo?.[0];
+              const meta = info?.extmetadata || {};
+              const description = normalizeSearch(String(meta?.ImageDescription?.value || "").replace(/<[^>]*>/g, " "));
+              const objectName = normalizeSearch(String(meta?.ObjectName?.value || ""));
+              const titleNorm = normalizeSearch(String(page?.title || "").replace(/^File:/i, "").replace(/\.\w+$/, ""));
+              return { info, haystack: `${titleNorm} ${objectName} ${description}` };
+            })
             .filter(({ info }) => info && /image\/(jpeg|png)/.test(String(info.mime || "")) && info.thumburl)
-            .map(({ info, title }) => {
-              const titleNorm = normalizeSearch(title.replace(/^File:/i, "").replace(/\.\w+$/, ""));
+            .map(({ info, haystack }) => {
               let score = 0;
-              for (const word of queryWords) if (titleNorm.includes(word)) score += 2;
+              for (const word of queryWords) if (haystack.includes(word)) score += 2;
               if (/image\/jpeg/.test(String(info.mime || ""))) score += 0.5;
               if ((info.width || 0) >= 800) score += 0.5;
               return { url: info.thumburl, score };
             })
+            .filter((candidate) => candidate.score >= AI_PHOTO_RELEVANCE_MIN)
             .sort((a, b) => b.score - a.score)
             .map((candidate) => candidate.url);
         } catch (_) {
@@ -4175,6 +4295,24 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         } finally {
           clearTimeout(timer);
         }
+      }
+
+      async function searchAiPhotos(query) {
+        const attempts = [];
+        const translated = translateAiQuery(query);
+        if (translated) attempts.push(translated);
+        const cleanQuery = String(query || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
+        if (cleanQuery && cleanQuery !== translated) attempts.push(cleanQuery);
+        if (translated && !translated.includes(" ")) {
+          attempts.push(`${translated} robot`);
+          attempts.push(`${translated} sensor`);
+        }
+        attempts.push("robotics robot", "robot");
+        for (const attempt of attempts) {
+          const urls = await searchCommonsPhotos(attempt);
+          if (urls.length) return urls;
+        }
+        return [];
       }
 
       async function loadAiPhoto(candidates) {
@@ -4491,6 +4629,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
           if (!draft) draft = draftLocalAnnouncement(topic);
+          draft = sanitizeAiDraft(draft, topic);
           const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
             .map((tag) => normalizeTag(tag))
             .filter(Boolean))].slice(0, 5);
