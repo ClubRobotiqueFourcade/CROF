@@ -4271,10 +4271,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const GEMINI_MODEL_STORAGE = "crof_gemini_model";
       const GEMINI_LIST_TIMEOUT_MS = 30000;
-      const GEMINI_CHAT_TIMEOUT_MS = 90000;
+      const GEMINI_CHAT_TIMEOUT_MS = 60000;
       const GEMINI_PROBE_TIMEOUT_MS = 20000;
       const GEMINI_PROBE_HEDGE_MS = 5000;
-      let GEMINI_HEDGE_DELAY_MS = 12000;
+      let GEMINI_HEDGE_DELAY_MS = 7000;
       const geminiFetch = (url, options, timeoutMs, signal) => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -5346,7 +5346,18 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             return;
           }
           aiGenerateButton.disabled = true;
-          setAiStatus("R\u00e9daction de l\u2019annonce en cours\u2026");
+          let aiTicker = null;
+          const startAiTicker = () => {
+            const startedAt = Date.now();
+            let currentLabel = "R\u00e9daction de l\u2019annonce en cours\u2026";
+            setAiStatus(currentLabel);
+            aiTicker = setInterval(() => {
+              setAiStatus(`${currentLabel} (${Math.round((Date.now() - startedAt) / 1000)} s)`);
+            }, 1000);
+            return (label) => { currentLabel = label; };
+          };
+          const stopAiTicker = () => { if (aiTicker) { clearInterval(aiTicker); aiTicker = null; } };
+          const tickStep = startAiTicker();
           let draft = null;
           let usedMistral = false;
           let mistralError = "";
@@ -5368,13 +5379,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           };
           if (apiKey) {
             try {
-              draft = await callMistralDraft(apiKey, topic, (stepLabel) => setAiStatus(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
+              draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
               usedMistral = true;
             } catch (error) {
               mistralError = aiFriendlyError(error?.message || error);
               console.warn("IA indisponible, r\u00e9daction locale :", error);
             }
           }
+          stopAiTicker();
           if (!draft) draft = draftLocalAnnouncement(topic);
           draft = sanitizeAiDraft(draft, topic);
           if (usedMistral) {
