@@ -3966,7 +3966,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       function splitAiAspects(subject) {
         const parts = subject.split(/[:;]\s*|\s+\u2014\s+|\s+-\s+/).flatMap((part) => part.split(/\s*,\s+/))
-          .map((p) => p.trim().replace(/^[\u00ab\u00bb'\s]+|[\u00ab\u00bb\s.!?]+$/g, "").trim())
+          .map((p) => p.replace(AI_INSTRUCTION_RE, "").trim().replace(/^[\u00ab\u00bb'\s]+|[\u00ab\u00bb\s.!?]+$/g, "").trim())
           .filter((p) => p.length >= 8);
         const aspects = [];
         const seenWordSets = [];
@@ -3991,6 +3991,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (/atelier|soudure|imprimante|impression|fabrication|chassis|capteur|programm/.test(s)) return "C\u00f4t\u00e9 atelier, chaque s\u00e9ance permet d\u2019avancer concr\u00e8tement : tests, ajustements et partage d\u2019astuces entre membres rythment la vie du local.";
         if (/reunion|assemblee|bureau|inscription|calendrier|planning/.test(s)) return "Les informations pratiques seront pr\u00e9cis\u00e9es au fil des jours : gardez un \u0153il sur les prochaines annonces du club pour ne rien manquer.";
         return "Les prochaines s\u00e9ances seront l\u2019occasion d\u2019approfondir le sujet : chacun est invit\u00e9 \u00e0 apporter ses id\u00e9es, ses questions et sa bonne humeur au local.";
+      }
+
+      function aiStepsParagraph(subject) {
+        const s = normalizeSearch(subject);
+        if (!/etape|fabrication|construc|realis|montage|projet|prototype|imprim/.test(s)) return "";
+        return "Concr\u00e8tement, tout part d\u2019une id\u00e9e croqu\u00e9e sur le coin d\u2019une table : choix des composants, conception, impression et usinage des pi\u00e8ces, c\u00e2blage, puis premiers essais. Entre chaque \u00e9tape, on teste, on d\u00e9monte, on recommence \u2014 c\u2019est l\u00e0 que les progr\u00e8s se jouent vraiment.";
       }
 
       function draftLocalAnnouncement(topic) {
@@ -4020,9 +4026,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           paragraphs.push(text);
           return true;
         };
-        pushParagraph(`Cette semaine, le club met en avant ${lcFirst(mainAspect)} : un sujet qui nourrit les discussions et les s\u00e9ances du moment.`);
+        const openerHash = [...aiSentenceKey(subject)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        const openers = [
+          `Cette semaine, le club met en avant ${lcFirst(mainAspect)} : un sujet qui nourrit les discussions et les s\u00e9ances du moment.`,
+          `Au CROF, ${lcFirst(mainAspect)} occupe l\u2019actualit\u00e9 de la p\u00e9riode : entre deux s\u00e9ances, le sujet revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
+          `Nouvelle page dans la vie du club : ${lcFirst(mainAspect)} passe au centre des ateliers et des \u00e9changes.`
+        ];
+        pushParagraph(openers[openerHash % openers.length]);
         if (secondaryAspects[0]) pushParagraph(`${capFirst(secondaryAspects[0])} joue un r\u00f4le central dans cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
         if (secondaryAspects[1]) pushParagraph(`Au fil des ateliers, ${lcFirst(secondaryAspects[1])} devient naturellement un r\u00e9flexe : le meilleur terrain d\u2019entra\u00eenement reste le local, s\u00e9ance apr\u00e8s s\u00e9ance.`);
+        pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
         pushParagraph(aiCategoryParagraph(aspects.join(" ") || cleanTopic));
         pushParagraph("Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues.");
@@ -4075,63 +4088,97 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return unique.slice(0, max);
       }
 
-      async function fetchAiGalleryDataUrls(keywords, excludeKeyword, maxPhotos) {
+      async function fetchAiGalleryDataUrls(queries, maxPhotos) {
         const photos = [];
+        const photoKeys = [];
         if (maxPhotos <= 0) return photos;
-        for (const keyword of keywords) {
+        for (const query of queries) {
           if (photos.length >= maxPhotos) break;
-          if (excludeKeyword && String(keyword).toLowerCase() === String(excludeKeyword).toLowerCase()) continue;
-          const img = await fetchAiCoverPhoto(keyword);
-          if (!img) continue;
+          const candidates = (await searchAiPhotos(query)).filter((url) => !photoKeys.includes(url));
+          const loaded = await loadAiPhoto(candidates);
+          if (!loaded) continue;
           try {
             const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 1280 / img.width);
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const scale = Math.min(1, 1280 / loaded.img.width);
+            canvas.width = Math.max(1, Math.round(loaded.img.width * scale));
+            canvas.height = Math.max(1, Math.round(loaded.img.height * scale));
             const ctx = canvas.getContext("2d");
             if (!ctx) continue;
             ctx.filter = "saturate(1.12) contrast(1.05)";
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(loaded.img, 0, 0, canvas.width, canvas.height);
             const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-            if (dataUrl && dataUrl.length < MAX_COVER_FILE_BYTES) photos.push(dataUrl);
+            if (dataUrl && dataUrl.length < MAX_COVER_FILE_BYTES) {
+              photoKeys.push(loaded.url);
+              photos.push(dataUrl);
+            }
           } catch (_) { /* illustration suivante */ }
         }
         return photos;
       }
 
-      async function fetchAiCoverPhoto(keyword) {
-        const cleanKeyword = String(keyword || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
-        if (!cleanKeyword) return null;
-        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanKeyword} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*`;
+      async function searchAiPhotos(query) {
+        const cleanQuery = String(query || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
+        if (!cleanQuery) return [];
+        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanQuery} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1200&format=json&origin=*`;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
         try {
           const response = await fetch(apiUrl, { signal: controller.signal });
-          if (!response.ok) return null;
+          if (!response.ok) return [];
           const payload = await response.json();
-          const pages = Object.values(payload?.query?.pages || {});
-          const candidates = pages
-            .map((page) => page?.imageinfo?.[0])
-            .filter((info) => info && /image\/(jpeg|png)/.test(String(info.mime || "")) && info.thumburl)
-            .map((info) => info.thumburl);
-          if (!candidates.length) return null;
-          const loadImage = (src) => new Promise((resolveImage, rejectImage) => {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            const imageTimer = setTimeout(() => { img.src = ""; rejectImage(new Error("timeout")); }, 8000);
-            img.onload = () => { clearTimeout(imageTimer); resolveImage(img); };
-            img.onerror = () => { clearTimeout(imageTimer); rejectImage(new Error("load")); };
-            img.src = src;
-          });
-          for (const src of candidates) {
-            try { return await loadImage(src); } catch (_) { /* photo suivante */ }
-          }
-          return null;
+          const queryWords = normalizeSearch(cleanQuery).split(/\s+/).filter(Boolean);
+          return Object.values(payload?.query?.pages || {})
+            .map((page) => ({ info: page?.imageinfo?.[0], title: String(page?.title || "") }))
+            .filter(({ info }) => info && /image\/(jpeg|png)/.test(String(info.mime || "")) && info.thumburl)
+            .map(({ info, title }) => {
+              const titleNorm = normalizeSearch(title.replace(/^File:/i, "").replace(/\.\w+$/, ""));
+              let score = 0;
+              for (const word of queryWords) if (titleNorm.includes(word)) score += 2;
+              if (/image\/jpeg/.test(String(info.mime || ""))) score += 0.5;
+              if ((info.width || 0) >= 800) score += 0.5;
+              return { url: info.thumburl, score };
+            })
+            .sort((a, b) => b.score - a.score)
+            .map((candidate) => candidate.url);
         } catch (_) {
-          return null;
+          return [];
         } finally {
           clearTimeout(timer);
         }
+      }
+
+      async function loadAiPhoto(candidates) {
+        for (const src of candidates) {
+          try {
+            const img = await new Promise((resolveImage, rejectImage) => {
+              const image = new Image();
+              image.crossOrigin = "anonymous";
+              const imageTimer = setTimeout(() => { image.src = ""; rejectImage(new Error("timeout")); }, 8000);
+              image.onload = () => { clearTimeout(imageTimer); resolveImage(image); };
+              image.onerror = () => { clearTimeout(imageTimer); rejectImage(new Error("load")); };
+              image.src = src;
+            });
+            return { img, url: src };
+          } catch (_) { /* photo suivante */ }
+        }
+        return null;
+      }
+
+      async function fetchAiCoverPhoto(query) {
+        const candidates = await searchAiPhotos(query);
+        const loaded = await loadAiPhoto(candidates);
+        return loaded ? loaded.img : null;
+      }
+
+      function aiPhotoQueries(keywords) {
+        const words = (Array.isArray(keywords) ? keywords : [keywords]).map((w) => String(w || "").trim()).filter(Boolean);
+        const queries = [];
+        if (words.length >= 2) queries.push(words.slice(0, 3).join(" "));
+        for (let i = 0; i < words.length; i += 1) {
+          for (let j = i + 1; j < words.length; j += 1) queries.push(`${words[i]} ${words[j]}`);
+        }
+        queries.push(...words);
+        return [...new Set(queries)].slice(0, 7);
       }
 
       const AI_PDF_PAGE_W = 595;
@@ -4180,60 +4227,139 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return lines;
       }
 
-      function buildAiPdfFile(title, sujet, bodyText, memberName) {
+      function buildAiPdfFile(title, sujet, bodyText, memberName, coverPhotoImg) {
+        const latin1Bytes = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0xFF);
+        const marginX = 56;
+        const pageW = 595;
+        const pageH = 842;
+        const headerH = 46;
+        const contentTop = pageH - headerH - 30;
+        const contentBottom = 70;
+
+        let imageBytes = null;
+        let imagePixelW = 0;
+        let imagePixelH = 0;
+        let imageDrawW = 0;
+        let imageDrawH = 0;
+        if (coverPhotoImg) {
+          try {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 900 / coverPhotoImg.width);
+            canvas.width = Math.max(1, Math.round(coverPhotoImg.width * scale));
+            canvas.height = Math.max(1, Math.round(coverPhotoImg.height * scale));
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(coverPhotoImg, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+              const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+              imageBytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+              imagePixelW = canvas.width;
+              imagePixelH = canvas.height;
+              const maxW = pageW - 2 * marginX;
+              imageDrawH = Math.min(280, maxW * canvas.height / canvas.width);
+              imageDrawW = imageDrawH === 280 ? 280 * canvas.width / canvas.height : maxW;
+            }
+          } catch (_) {
+            imageBytes = null;
+          }
+        }
+
         const items = [];
-        const addBlock = (text, font, size, lead, spaceBefore) => {
-          for (const [index, line] of aiPdfWrapLines(aiPdfSanitize(text), size, font === "F1", AI_PDF_PAGE_W - 2 * AI_PDF_MARGIN_X).entries()) {
-            items.push({ line, font, size, lead, spaceBefore: index === 0 ? spaceBefore : 0 });
+        const addBlock = (text, font, size, lead, spaceBefore, color) => {
+          for (const [index, line] of aiPdfWrapLines(aiPdfSanitize(text), size, font === "F1", pageW - 2 * marginX).entries()) {
+            items.push({ line, font, size, lead, spaceBefore: index === 0 ? spaceBefore : 0, color });
           }
         };
-        addBlock(String(title || "Article du CROF"), "F1", 20, 26, 0);
-        addBlock(`Club Robotique Fourcade \u2014 ${String(memberName || "").trim() || "Le club"} \u2014 ${getLocalToday()}`, "F3", 10.5, 14, 8);
-        addBlock(String(sujet || ""), "F3", 12.5, 17, 14);
+        addBlock(String(title || "Article du CROF"), "F1", 19, 24, 0, "0.106 0.063 0.208");
+        addBlock(`Par ${String(memberName || "").trim() || "Le club"} \u00b7 ${getLocalToday()}`, "F3", 10, 14, 6, "0.42 0.42 0.47");
+        if (String(sujet || "").trim()) addBlock(sujet, "F3", 11.5, 16, 10, "0.25 0.25 0.30");
         for (const paragraph of String(bodyText || "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean)) {
-          addBlock(paragraph, "F2", 11, 15.5, 10);
+          addBlock(paragraph, "F2", 11, 15.5, 9, "0.13 0.13 0.15");
         }
         if (items.length < 2) return null;
 
-        const pages = [];
-        let commands = [];
-        let y = AI_PDF_TOP_Y;
+        const pagesItems = [[]];
+        let y = contentTop;
+        if (imageBytes) y -= imageDrawH + 20;
         for (const item of items) {
-          if (y - item.spaceBefore < AI_PDF_BOTTOM_Y) {
-            pages.push(commands.join("\n"));
-            commands = [];
-            y = AI_PDF_TOP_Y;
+          if (y - item.spaceBefore - item.lead < contentBottom) {
+            pagesItems.push([]);
+            y = contentTop;
           }
           y -= item.spaceBefore;
-          commands.push(`BT /${item.font} ${item.size} Tf 1 0 0 1 ${AI_PDF_MARGIN_X} ${y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+          pagesItems[pagesItems.length - 1].push({ ...item, y });
           y -= item.lead;
         }
-        pages.push(commands.join("\n"));
+        const pageCount = pagesItems.length;
 
+        const pageContents = pagesItems.map((pageLineItems, pageIndex) => {
+          const cmds = [];
+          cmds.push(`0.106 0.063 0.208 rg 0 ${pageH - headerH} ${pageW} ${headerH} re f`);
+          cmds.push(`BT /F1 13 Tf 1 1 1 rg 1 0 0 1 ${marginX} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize("CROF \u00b7 Club Robotique Fourcade"))}) Tj ET`);
+          cmds.push(`BT /F3 9 Tf 0.545 0.827 0.933 rg 1 0 0 1 ${pageW - marginX - 76} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize(getLocalToday()))}) Tj ET`);
+          if (pageIndex === 0 && imageBytes) {
+            const imgX = marginX + (pageW - 2 * marginX - imageDrawW) / 2;
+            const imgY = contentTop - imageDrawH;
+            cmds.push(`q ${imageDrawW.toFixed(1)} 0 0 ${imageDrawH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im0 Do Q`);
+          }
+          for (const item of pageLineItems) {
+            cmds.push(`${item.color} rg BT /${item.font} ${item.size} Tf 1 0 0 1 ${marginX} ${item.y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+          }
+          cmds.push(`0.78 0.78 0.82 RG 0.8 w ${marginX} 52 m ${pageW - marginX} 52 l S 0 0 0 RG`);
+          cmds.push(`BT /F3 8 Tf 0.45 0.45 0.5 rg 1 0 0 1 ${marginX} 40 Tm (${aiPdfEscape(aiPdfSanitize("Article g\u00e9n\u00e9r\u00e9 par l\u2019assistant IA du CROF"))}) Tj ET`);
+          cmds.push(`BT /F3 8 Tf 0.45 0.45 0.5 rg 1 0 0 1 ${pageW - marginX - 52} 40 Tm (${aiPdfEscape(aiPdfSanitize(`Page ${pageIndex + 1}/${pageCount}`))}) Tj ET`);
+          return cmds.join("\n");
+        });
+
+        const hasImage = !!imageBytes;
+        const firstPageObjNum = hasImage ? 7 : 6;
         const objects = [
           "<< /Type /Catalog /Pages 2 0 R >>",
-          `<< /Type /Pages /Kids [${pages.map((_, i) => `${6 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
+          `<< /Type /Pages /Kids [${pageContents.map((_, i) => `${firstPageObjNum + i * 2} 0 R`).join(" ")}] /Count ${pageCount} >>`,
           "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
           "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
           "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
         ];
-        pages.forEach((content, i) => {
-          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${AI_PDF_PAGE_W} ${AI_PDF_PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${7 + i * 2} 0 R >>`);
-          objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        if (hasImage) {
+          objects.push({
+            dict: `<< /Type /XObject /Subtype /Image /Width ${imagePixelW} /Height ${imagePixelH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>`,
+            streamBytes: imageBytes
+          });
+        }
+        pageContents.forEach((content, i) => {
+          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${hasImage ? " /XObject << /Im0 6 0 R >>" : ""} >> /Contents ${firstPageObjNum + i * 2 + 1} 0 R >>`);
+          objects.push({
+            dict: `<< /Length ${latin1Bytes(content).length} >>`,
+            streamBytes: latin1Bytes(content)
+          });
         });
 
-        let pdf = "%PDF-1.4\n";
+        const chunks = [];
+        let total = 0;
+        const push = (data) => {
+          const bytes = typeof data === "string" ? latin1Bytes(data) : data;
+          chunks.push(bytes);
+          total += bytes.length;
+        };
+        push("%PDF-1.4\n");
         const offsets = [];
-        objects.forEach((object, index) => {
-          offsets.push(pdf.length);
-          pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+        objects.forEach((obj, index) => {
+          offsets.push(total);
+          push(`${index + 1} 0 obj\n`);
+          if (obj && typeof obj === "object") {
+            push(`${obj.dict}\nstream\n`);
+            push(obj.streamBytes);
+            push("\nendstream\n");
+          } else {
+            push(`${obj}\n`);
+          }
+          push("endobj\n");
         });
-        const xrefPos = pdf.length;
-        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-        for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-        const bytes = Uint8Array.from(pdf, (ch) => ch.charCodeAt(0) & 0xFF);
-        return new File([bytes], "article-ia.pdf", { type: "application/pdf" });
+        const xrefPos = total;
+        push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`);
+        for (const offset of offsets) push(`${String(offset).padStart(10, "0")} 00000 n \n`);
+        push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+        return new File(chunks, "article-ia.pdf", { type: "application/pdf" });
       }
 
       function makeAiCoverFile(title, photoImg) {
@@ -4358,9 +4484,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus("Recherche des photos illustrant le th\u00e8me\u2026");
           const mistralImageWords = Array.isArray(draft.image_mots) ? draft.image_mots.map((w) => String(w).trim()).filter(Boolean) : [];
           const legacyImageWord = String(draft.image_mot || "").trim();
-          const imageKeywords = [...new Set([...mistralImageWords, legacyImageWord, ...deriveAiImageKeywords(topic, 3)])].filter(Boolean).slice(0, 4);
-          const imageKeyword = imageKeywords[0] || "robotique";
-          const coverPhoto = await fetchAiCoverPhoto(imageKeyword);
+          const imageKeywords = [...new Set([...mistralImageWords, ...deriveAiImageKeywords(topic, 3)])].filter(Boolean).slice(0, 3);
+          if (legacyImageWord) imageKeywords.push(legacyImageWord);
+          const photoQueries = aiPhotoQueries(imageKeywords.length ? imageKeywords : ["robotique"]);
+          const coverPhoto = await fetchAiCoverPhoto(photoQueries[0]);
           const coverFile = await makeAiCoverFile(titre, coverPhoto);
           if (coverFile) {
             const coverInputElement = document.getElementById("a-cover");
@@ -4374,14 +4501,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
           setAiStatus("Ajout d\u2019illustrations suppl\u00e9mentaires\u2026");
           const galleryRoom = Math.max(0, MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length);
-          const galleryPhotos = await fetchAiGalleryDataUrls(imageKeywords.slice(1), imageKeyword, galleryRoom);
+          const galleryPhotos = await fetchAiGalleryDataUrls(photoQueries.slice(1), galleryRoom);
           if (galleryPhotos.length) {
             state.draftGalleryPhotos.push(...galleryPhotos);
             updateGalleryLabel();
             renderActuPreview();
           }
           setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
-          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName);
+          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, coverPhoto);
           if (aiPdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {
