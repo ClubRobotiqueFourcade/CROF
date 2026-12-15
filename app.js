@@ -4192,7 +4192,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return { titre, sujet, texte, tags: picked.slice(0, 5) };
       }
 
-      async function mistralChatJson(apiKey, messages, temperature, maxTokens) {
+      async function mistralChatJson(apiKey, messages, temperature, maxTokens, model) {
         const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -4200,7 +4200,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             "Authorization": `Bearer ${apiKey}`
           },
           body: JSON.stringify({
-            model: "mistral-large-latest",
+            model: model || "mistral-large-latest",
             temperature,
             max_tokens: maxTokens,
             messages
@@ -4216,34 +4216,81 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return parsed;
       }
 
-      async function planMistralArticle(apiKey, subject) {
-        return mistralChatJson(apiKey, [
-          { role: "system", content: "Tu es ing\u00e9nieur en robotique et tu pr\u00e9pares le plan d\u2019un article pour le blog d\u2019un club. Tu n\u2019\u00e9cris pas encore l\u2019article : tu analyses et tu structures. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
-          { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"]}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
-        ], 0.4, 1200);
+      const aiWikiSentenceTrim = (text, limit) => {
+        const clean = String(text || "").replace(/\s+/g, " ").trim();
+        if (clean.length <= limit) return clean;
+        const cut = clean.slice(0, limit);
+        const lastStop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\u00bb "));
+        return lastStop > limit * 0.6 ? cut.slice(0, lastStop + 1) : `${cut.replace(/\s+\S*$/, "").trim()}\u2026`;
+      };
+
+      async function fetchWikiFacts(subject) {
+        try {
+          const url = `https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(String(subject || "").slice(0, 300))}&gsrlimit=2&prop=extracts&exintro=1&explaintext=1`;
+          const response = await fetch(url);
+          if (!response.ok) return "";
+          const payload = await response.json();
+          const pages = payload?.query?.pages ? Object.values(payload.query.pages) : [];
+          const facts = pages
+            .filter((page) => page && page.extract)
+            .map((page) => `\u2022 ${page.title} : ${aiWikiSentenceTrim(page.extract, 650)}`)
+            .slice(0, 2);
+          return facts.join("\n");
+        } catch (_) {
+          return "";
+        }
+      }
+
+      async function planMistralArticle(apiKey, subject, wikiFacts) {
+        const messages = [
+          { role: "system", content: "Tu es ing\u00e9nieur en robotique et tu pr\u00e9pares le plan d\u2019un article pour le blog d\u2019un club. Tu n\u2019\u00e9cris pas encore l\u2019article : tu analyses et tu structures. Exploite les extraits de documentation fournis s\u2019il y en a. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
+          { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.${wikiFacts ? `\n\nExtraits de documentation r\u00e9elle (Wikip\u00e9dia) \u00e0 exploiter :\n${wikiFacts}` : ""}\n\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"]}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
+        ];
+        try {
+          return await mistralChatJson(apiKey, messages, 0.4, 3000, "magistral-medium-latest");
+        } catch (_) {
+          return await mistralChatJson(apiKey, messages, 0.4, 1200, "mistral-large-latest");
+        }
       }
 
       const AI_WRITER_SYSTEM = "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : conseils de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec du mat\u00e9riel r\u00e9el (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG...) et des chiffres pr\u00e9cis (tensions, fr\u00e9quences, dimensions, tol\u00e9rances). 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. NIVEAU EXIG\u00c9 : 600 \u00e0 900 mots au total ; 3 \u00e0 4 sections <h2> ; une <h3> quand un point m\u00e9rite d\u2019\u00eatre d\u00e9taill\u00e9 ; chaque paragraphe apporte une information nouvelle (chiffre, \u00e9tape, exemple ou conseil) ; varie les tournures et la longueur des phrases ; ne recopie jamais la consigne de l\u2019utilisateur ; avant de r\u00e9pondre, relis-toi et supprime toute r\u00e9p\u00e9tition et toute phrase creuse. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
 
-      async function callMistralDraft(apiKey, topic, onStep) {
-        const subject = extractAiSubject(topic);
-        const step = (label) => { if (typeof onStep === "function") onStep(label); };
-        let plan = null;
-        try {
-          step("Analyse technique du sujet (passe 1/2)\u2026");
-          plan = await planMistralArticle(apiKey, subject);
-        } catch (_) {
-          plan = null;
-        }
-        step("R\u00e9daction de l\u2019article complet (passe 2/2)\u2026");
-        const planHint = plan ? `\n\nPlan d\u2019ing\u00e9nieur d\u00e9j\u00e0 pr\u00e9par\u00e9 (suis-le et d\u00e9veloppe chaque point avec des d\u00e9tails concrets) :\n${JSON.stringify(plan)}` : "";
-        const parsed = await mistralChatJson(apiKey, [
-          { role: "system", content: AI_WRITER_SYSTEM },
-          { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.7, 4000);
+      const AI_CRITIC_SYSTEM = "Tu es le contr\u00f4leur qualit\u00e9 du blog du CROF, un club de robotique. On te donne un article d\u00e9j\u00e0 r\u00e9dig\u00e9 : relis-le en r\u00e9dacteur exigeant et renvoie la version finale am\u00e9lior\u00e9e. GRILLE DE CONTR\u00d4LE : 1) supprime toute phrase r\u00e9p\u00e9t\u00e9e ou quasi identique \u00e0 une autre ; 2) supprime toute phrase creuse sans information concr\u00e8te ; 3) vise 600 \u00e0 900 mots, 3 \u00e0 4 sections <h2> avec des <h3> utiles, des listes \u00e0 puces, des notions en gras, du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis : ajoute ce qui manque ; 4) garde le style du club : droit au but, concret, paragraphes courts, aucune introduction g\u00e9n\u00e9rale. Ne recopie jamais cette demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
+
+      const normalizeAiArticle = (parsed) => {
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
         if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
+      };
+
+      async function callMistralDraft(apiKey, topic, onStep) {
+        const subject = extractAiSubject(topic);
+        const step = (label) => { if (typeof onStep === "function") onStep(label); };
+        step("Recherche de documentation sur le sujet\u2026");
+        const wikiFacts = await fetchWikiFacts(subject);
+        let plan = null;
+        try {
+          step("Analyse technique du sujet (passe 1/3)\u2026");
+          plan = await planMistralArticle(apiKey, subject, wikiFacts);
+        } catch (_) {
+          plan = null;
+        }
+        step("R\u00e9daction de l\u2019article complet (passe 2/3)\u2026");
+        const planHint = plan ? `\n\nPlan d\u2019ing\u00e9nieur d\u00e9j\u00e0 pr\u00e9par\u00e9 (suis-le et d\u00e9veloppe chaque point avec des d\u00e9tails concrets) :\n${JSON.stringify(plan)}` : "";
+        const wikiHint = wikiFacts ? `\n\nFaits v\u00e9rifi\u00e9s \u00e0 exploiter dans l\u2019article (sans jamais les recopier mot pour mot) :\n${wikiFacts}` : "";
+        let article = normalizeAiArticle(await mistralChatJson(apiKey, [
+          { role: "system", content: AI_WRITER_SYSTEM },
+          { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}${wikiHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
+        ], 0.7, 4000));
+        try {
+          step("Relecture critique et corrections (passe 3/3)\u2026");
+          const reviewed = normalizeAiArticle(await mistralChatJson(apiKey, [
+            { role: "system", content: AI_CRITIC_SYSTEM },
+            { role: "user", content: `Article \u00e0 contr\u00f4ler :\nTitre : ${article.titre || ""}\nR\u00e9sum\u00e9 : ${article.sujet || ""}\nArticle :\n${article.texte || article.contenu_html || ""}\n\nRenvoie la version finale corrig\u00e9e de l\u2019article, exactement au format JSON : {"titre": "titre final", "resume": "r\u00e9sum\u00e9 final de 2 phrases", "tags": ["tags finaux"], "contenu_html": "l\u2019article final mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
+          ], 0.4, 4000));
+          if (reviewed.texte && reviewed.texte.trim().length > 40) article = reviewed;
+        } catch (_) {}
+        return article;
       }
 
       function sanitizeAiDraft(draft, topic) {
@@ -4272,6 +4319,17 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!titre) titre = fallback.titre;
         if (!sujet) sujet = fallback.sujet;
         return { ...draft, titre, sujet, texte: cleanTexte || fallback.texte };
+      }
+
+      function aiQualityIssues(draft) {
+        const texte = String(draft?.texte || "");
+        const issues = [];
+        const wordCount = texte.split(/\s+/).filter(Boolean).length;
+        if (wordCount < 300) issues.push("l\u2019article est encore trop court : d\u00e9veloppe chaque section pour approcher 500 mots ou plus avec des d\u00e9tails concrets");
+        if (!/^## /m.test(texte)) issues.push("structure l\u2019article avec 3 \u00e0 4 sous-titres en sections");
+        if (!/\*\*[^*]+\*\*/.test(texte)) issues.push("mets les notions techniques importantes en gras");
+        if (!/^- /m.test(texte)) issues.push("ajoute au moins une liste \u00e0 puces d\u2019\u00e9tapes ou de conseils concrets");
+        return issues;
       }
 
       async function callMistralRevise(apiKey, draft, instruction) {
@@ -4963,6 +5021,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
           if (!draft) draft = draftLocalAnnouncement(topic);
           draft = sanitizeAiDraft(draft, topic);
+          if (usedMistral) {
+            const qualityNotes = aiQualityIssues(draft);
+            if (qualityNotes.length) {
+              setAiStatus("Article \u00e0 renforcer : compl\u00e9tion automatique\u2026");
+              try {
+                const boosted = await callMistralRevise(apiKey, draft, qualityNotes.join(" ; "));
+                draft = sanitizeAiDraft(boosted, topic);
+              } catch (_) {}
+            }
+          }
           const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
             .map((tag) => normalizeTag(tag))
             .filter(Boolean))].slice(0, 5);
