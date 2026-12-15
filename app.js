@@ -3920,6 +3920,207 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       };
       document.getElementById("btn-close-admin-help").onclick = closeAdminHelp;
 
+      const aiPanel = document.getElementById("ai-assist-panel");
+      const aiTopicInput = document.getElementById("ai-topic");
+      const aiKeyInput = document.getElementById("ai-api-key");
+      const aiStatus = document.getElementById("ai-status");
+      const aiGenerateButton = document.getElementById("btn-ai-generate");
+      const closeAiAssist = () => {
+        if (!aiPanel) return;
+        aiPanel.classList.remove("open");
+        appShell.classList.remove("help-page-only");
+        document.getElementById("btn-ai-assist").setAttribute("aria-expanded", "false");
+      };
+      document.getElementById("btn-ai-assist").onclick = () => {
+        closeAnnonceHelp();
+        closeAdminHelp();
+        aiPanel.classList.add("open");
+        appShell.classList.add("help-page-only");
+        document.getElementById("btn-ai-assist").setAttribute("aria-expanded", "true");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      };
+      document.getElementById("btn-close-ai-assist").onclick = closeAiAssist;
+
+      const AI_KEY_STORAGE = "crof_mistral_api_key";
+      if (aiKeyInput) {
+        try { aiKeyInput.value = localStorage.getItem(AI_KEY_STORAGE) || ""; } catch (_) {}
+        aiKeyInput.addEventListener("change", () => {
+          try { localStorage.setItem(AI_KEY_STORAGE, String(aiKeyInput.value || "").trim()); } catch (_) {}
+        });
+      }
+
+      const setAiStatus = (message, kind = "") => {
+        if (!aiStatus) return;
+        aiStatus.className = kind ? `create-feedback ${kind}` : "field-hint";
+        aiStatus.textContent = message;
+      };
+
+      function draftLocalAnnouncement(topic) {
+        const cleanTopic = String(topic || "").replace(/\s+/g, " ").trim();
+        const sentences = cleanTopic.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+        const firstSentence = sentences[0] || cleanTopic;
+        const details = sentences.slice(1);
+        const titleRaw = firstSentence.replace(/[.!?]+$/, "");
+        const titre = ((titleRaw.length > 70 ? `${titleRaw.slice(0, 67).trim()}\u2026` : titleRaw)).replace(/^./, (c) => c.toUpperCase());
+        const sujetSource = details[0] || `Le club vous pr\u00e9sente : ${titleRaw.charAt(0).toLowerCase()}${titleRaw.slice(1)}`;
+        const sujet = sujetSource.replace(/[.!?]*$/, ".").slice(0, 150);
+        const paragraphs = [
+          `Voici les derni\u00e8res nouvelles du club : ${firstSentence.charAt(0).toLowerCase()}${firstSentence.slice(1)}.`,
+          details.length ? details.map((d) => `\u2022 ${d}`).join("\n") : "",
+          "Vos questions et vos id\u00e9es sont les bienvenues : parlez-en aux animateurs ou aux membres du bureau."
+        ].filter(Boolean);
+        const texte = paragraphs.join("\n\n");
+        const words = normalizeSearch(cleanTopic).split(/\s+/).filter((w) => w.length >= 4);
+        const existingTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])];
+        const picked = existingTags.filter((tag) => words.some((w) => String(tag).toLowerCase().includes(w))).slice(0, 3);
+        for (const fallbackTag of ["Club", "Robotique", "Atelier"]) {
+          if (picked.length >= 3) break;
+          if (!picked.some((x) => String(x).toLowerCase() === fallbackTag.toLowerCase())) picked.push(fallbackTag);
+        }
+        return { titre, sujet, texte, tags: picked.slice(0, 5) };
+      }
+
+      async function callMistralDraft(apiKey, topic) {
+        const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: "mistral-small-latest",
+            temperature: 0.7,
+            messages: [
+              { role: "system", content: "Tu r\u00e9diges des annonces courtes, claires et chaleureuses pour le CROF, un club de robotique. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte autour." },
+              { role: "user", content: `Th\u00e8me de l\u2019annonce : \u00ab ${topic} \u00bb.\nR\u00e9ponds exactement avec ce format JSON :\n{"titre": "titre accrocheur de moins de 80 caract\u00e8res", "sujet": "une phrase de r\u00e9sum\u00e9", "texte": "2 \u00e0 4 paragraphes courts et vivants, ton chaleureux", "tags": ["entre 1 et 5 tags courts, sans #"]}` }
+            ]
+          })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const content = String(payload?.choices?.[0]?.message?.content || "");
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("R\u00e9ponse IA inattendue.");
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (!parsed || typeof parsed !== "object") throw new Error("R\u00e9ponse IA vide.");
+        return parsed;
+      }
+
+      function makeAiCoverFile(title) {
+        return new Promise((resolve) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1200;
+          canvas.height = 630;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) { resolve(null); return; }
+          const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
+          gradient.addColorStop(0, "#1b1035");
+          gradient.addColorStop(1, "#3b1d6e");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, 1200, 630);
+          ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
+          ctx.beginPath(); ctx.arc(1050, 110, 150, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(130, 545, 110, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#22d3ee";
+          ctx.font = "bold 44px system-ui, sans-serif";
+          ctx.fillText("CROF", 70, 92);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 50px system-ui, sans-serif";
+          const words = String(title || "Nouvelle annonce").split(/\s+/);
+          let line = "";
+          let lineY = 300;
+          for (const word of words) {
+            const test = line ? `${line} ${word}` : word;
+            if (ctx.measureText(test).width > 1040 && line) {
+              ctx.fillText(line, 70, lineY);
+              line = word;
+              lineY += 62;
+              if (lineY > 550) break;
+            } else {
+              line = test;
+            }
+          }
+          if (line && lineY <= 550) ctx.fillText(line, 70, lineY);
+          canvas.toBlob((blob) => {
+            resolve(blob ? new File([blob], "annonce-ia.png", { type: "image/png" }) : null);
+          }, "image/png");
+        });
+      }
+
+      if (aiPanel && aiGenerateButton && aiTopicInput) {
+        aiGenerateButton.addEventListener("click", async () => {
+          const topic = String(aiTopicInput.value || "").trim();
+          if (!topic) { setAiStatus("D\u00e9crivez d\u2019abord le contenu de l\u2019annonce.", "err"); return; }
+          if (!isValidMemberName(state.profileName) || state.profileName === "Membre") {
+            setAiStatus("Enregistrez d\u2019abord votre pseudo dans votre profil (colonne de gauche).", "err");
+            return;
+          }
+          aiGenerateButton.disabled = true;
+          setAiStatus("R\u00e9daction de l\u2019annonce en cours\u2026");
+          let draft = null;
+          let usedMistral = false;
+          const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
+          if (apiKey) {
+            try {
+              draft = await callMistralDraft(apiKey, topic);
+              usedMistral = true;
+            } catch (error) {
+              console.warn("IA Mistral indisponible, r\u00e9daction locale :", error);
+            }
+          }
+          if (!draft) draft = draftLocalAnnouncement(topic);
+          const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
+            .map((tag) => normalizeTag(tag))
+            .filter(Boolean))].slice(0, 5);
+          if (!cleanTags.length) cleanTags.push("Club");
+          const titre = String(draft.titre || "").trim().slice(0, 90);
+          const sujet = String(draft.sujet || "").trim().slice(0, 160);
+          const texte = String(draft.texte || "").trim();
+          if (!titre || !sujet) {
+            setAiStatus("L\u2019annonce g\u00e9n\u00e9r\u00e9e est incompl\u00e8te : r\u00e9essayez.", "err");
+            aiGenerateButton.disabled = false;
+            return;
+          }
+
+          document.getElementById("a-membre").value = state.profileName;
+          document.getElementById("a-titre").value = titre;
+          document.getElementById("a-sujet").value = sujet;
+          document.getElementById("a-texte").value = texte;
+          const aiDateInput = document.getElementById("a-date");
+          if (aiDateInput) aiDateInput.value = getLocalToday();
+          state.draftTags.clear();
+          for (const tag of cleanTags) {
+            state.customTagPool.add(tag);
+            state.draftTags.add(tag);
+          }
+          try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
+          renderDraftTagPicker();
+          renderTagsBar();
+          renderActuPreview();
+
+          const coverFile = await makeAiCoverFile(titre);
+          if (coverFile) {
+            const coverInputElement = document.getElementById("a-cover");
+            if (coverInputElement) {
+              const transfer = new DataTransfer();
+              transfer.items.add(coverFile);
+              coverInputElement.files = transfer.files;
+              coverInputElement.dispatchEvent(new Event("change", { bubbles: true }));
+              await new Promise((resolve) => setTimeout(resolve, 900));
+            }
+          }
+
+          setAiStatus(usedMistral
+            ? "Annonce r\u00e9dig\u00e9e par Mistral, publication en cours\u2026"
+            : "Annonce r\u00e9dig\u00e9e, publication en cours\u2026");
+          setCreateAnnonceOpen(true);
+          closeAiAssist();
+          document.getElementById("btn-publish-actu").click();
+          aiGenerateButton.disabled = false;
+          aiTopicInput.value = "";
+        });
+      }
+
       document.getElementById("btn-create-actu").onclick = () => {
         const panel = document.getElementById("create-actu-panel");
         setCreateAnnonceOpen(!panel.classList.contains("open"));
