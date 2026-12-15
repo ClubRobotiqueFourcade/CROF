@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261214-1" />
+  <link rel="stylesheet" href="styles.css?v=20261214-2" />
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
@@ -142,6 +142,7 @@
         <div class="action-buttons">
           <button type="button" class="btn" id="btn-settings" aria-expanded="false">⚙ Paramètres</button>
           <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu" aria-expanded="false">+ Nouvelle annonce</button>
+          <button type="button" class="btn" id="btn-ai-assist" aria-expanded="false" aria-controls="ai-assist-panel">✨ Assistant IA</button>
           <button type="button" class="btn" id="btn-annonce-help" aria-expanded="false" aria-controls="annonce-help-panel">Comment créer une annonce ?</button>
           <button type="button" class="btn" id="btn-admin-help" aria-expanded="false" aria-controls="admin-help-panel">Mode d’emploi admin</button>
         </div>
@@ -173,6 +174,16 @@
           <article class="panel help-step"><h3>6. Supprimer une annonce ou un membre</h3><p>Apr&egrave;s avoir r&eacute;alis&eacute; l&rsquo;&eacute;tape 2 (connexion en administrateur), utilisez la colonne de gauche&nbsp;: &laquo; Supprimer une annonce &raquo; retire l&rsquo;annonce choisie, &laquo; Tout supprimer &raquo; supprime l&rsquo;ensemble des annonces, et &laquo; Supprimer un membre et ses annonces &raquo; efface d&eacute;finitivement le membre s&eacute;lectionn&eacute;.</p></article>
         </div>
         <p class="field-hint annonce-help-note">L’ensemble de ces actions n&eacute;cessite une session administrateur active (voir l&rsquo;&eacute;tape 2).</p>
+      </section>
+
+      <section class="panel dedicated-page-panel drawer" id="ai-assist-panel" aria-label="Assistant IA de rédaction">
+        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Assistant IA</span><h2 class="member-page-title">Rédiger une annonce avec l’assistant</h2><p class="member-page-sub">Décrivez le contenu : l’assistant rédige le titre, le sujet, le texte, choisit les tags, crée la photo et publie l’annonce automatiquement.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-ai-assist">&larr; Retour au site</button></div></div>
+        <div class="member-page-cards annonce-help-steps">
+          <article class="panel help-step"><h3>1. Décrivez le contenu</h3><p>Écrivez en quelques phrases ce qui doit figurer dans l’annonce (faits, dates, détails). Pas besoin de bien rédiger&nbsp;: l’assistant s’en charge.</p><textarea id="ai-topic" rows="4" style="width:100%;margin-top:6px;" placeholder="Exemple&nbsp;: vendredi on a testé le nouveau châssis du robot, la télécommande fonctionne bien, prochain essai samedi au local."></textarea></article>
+          <article class="panel help-step"><h3>2. Clé API Mistral (optionnelle)</h3><p>Sans clé, l’annonce est rédigée par le moteur intégré du site. Avec une clé API Mistral personnelle (<strong>console.mistral.ai</strong>), la rédaction est faite par l’IA Mistral. La clé reste stockée sur cet appareil uniquement.</p><input type="password" id="ai-api-key" autocomplete="off" style="width:100%;margin-top:6px;" placeholder="Clé API Mistral (optionnel)" /></article>
+          <article class="panel help-step"><h3>3. Générer et publier</h3><p>Un clic suffit&nbsp;: l’annonce est rédigée puis publiée automatiquement sous votre pseudo, comme une annonce classique.</p><button type="button" class="btn btn-grad btn-cta" id="btn-ai-generate" style="margin-top:6px;">✨ Rédiger et publier l’annonce</button><p class="field-hint" id="ai-status" role="status" aria-live="polite" style="margin-top:6px;"></p></article>
+        </div>
+        <p class="field-hint annonce-help-note">L’annonce publiée reste modifiable ou supprimable à tout moment, comme les autres.</p>
       </section>
 
 
@@ -409,7 +420,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261214-6"></script>
+<script src="app.js?v=20261214-7"></script>
   <div id="photo-lightbox" hidden>
     <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
     <img id="lightbox-img" alt="Photo agrandie de l'annonce" />
