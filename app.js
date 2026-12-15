@@ -5397,7 +5397,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             return (label) => { currentLabel = label; };
           };
           const stopAiTicker = () => { if (aiTicker) { clearInterval(aiTicker); aiTicker = null; } };
-          const tickStep = startAiTicker();
+          let tickStep = startAiTicker();
           let draft = null;
           let usedMistral = false;
           let mistralError = "";
@@ -5422,8 +5422,26 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
               usedMistral = true;
             } catch (error) {
-              mistralError = aiFriendlyError(error?.message || error);
-              console.warn("IA indisponible, r\u00e9daction locale :", error);
+              const rawGenError = String(error?.message || error);
+              if (/HTTP 429/.test(rawGenError)) {
+                stopAiTicker();
+                for (let quotaRemaining = 60; quotaRemaining > 0; quotaRemaining -= 1) {
+                  setAiStatus(`Quota de l\u2019IA momentan\u00e9ment atteint : nouvel essai automatique dans ${quotaRemaining} s\u2026 (votre cl\u00e9 est valide)`);
+                  await new Promise((resolve) => setTimeout(resolve, 1000));
+                }
+                setAiStatus("Nouvel essai de r\u00e9daction par l\u2019IA\u2026");
+                tickStep = startAiTicker();
+                try {
+                  draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
+                  usedMistral = true;
+                } catch (retryError) {
+                  mistralError = aiFriendlyError(retryError?.message || retryError);
+                  console.warn("IA indisponible apr\u00e8s nouvel essai, r\u00e9daction locale :", retryError);
+                }
+              } else {
+                mistralError = aiFriendlyError(rawGenError);
+                console.warn("IA indisponible, r\u00e9daction locale :", error);
+              }
             }
           }
           stopAiTicker();
@@ -5510,7 +5528,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus(usedMistral
             ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Gemini) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
             : apiKey
-              ? `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
+              ? /quota/i.test(mistralError || "")
+                ? `Article pr\u00eat (moteur local \u2014 quota de l\u2019IA momentan\u00e9ment atteint, votre cl\u00e9 est valide) : relancez la g\u00e9n\u00e9ration dans une minute pour la r\u00e9daction IA compl\u00e8te.`
+                : `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
               : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Gemini gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
           aiTopicInput.value = "";
         });
