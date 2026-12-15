@@ -4167,14 +4167,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
         if (!aiIsQuestion(mainAspect) && paragraphs.length < 5) {
           const explainers = [
-            `Concr\u00e8tement, ${lcFirst(mainAspect)}, c\u2019est un sujet o\u00f9 tout se touche\u00a0: un peu de m\u00e9canique, un peu d\u2019\u00e9lectronique, beaucoup d\u2019essais \u2014 et surtout l\u2019envie de comprendre comment \u00e7a marche.`,
-            `Pour bien visualiser le sujet\u00a0: ${lcFirst(mainAspect)} touche \u00e0 la fois \u00e0 la m\u00e9canique, \u00e0 l\u2019\u00e9lectronique et \u00e0 la programmation. Chacun y trouve son terrain de jeu, d\u00e9butant comme v\u00e9t\u00e9ran du local.`
+            `Concr\u00e8tement, c\u2019est un sujet o\u00f9 tout se touche\u00a0: un peu de m\u00e9canique, un peu d\u2019\u00e9lectronique, beaucoup d\u2019essais \u2014 et surtout l\u2019envie de comprendre comment \u00e7a marche.`,
+            `Pour bien visualiser le sujet\u00a0: il touche \u00e0 la fois \u00e0 la m\u00e9canique, \u00e0 l\u2019\u00e9lectronique et \u00e0 la programmation. Chacun y trouve son terrain de jeu, d\u00e9butant comme v\u00e9t\u00e9ran du local.`
           ];
           pushParagraph(explainers[openerHash % explainers.length]);
         }
-        pushParagraph(`## ${capFirst(mainAspect)} : les r\u00e9flexes qui comptent`);
+        pushParagraph("## Les r\u00e9flexes qui comptent");
         pushParagraph(aiTipsList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
-        pushParagraph(`## ${capFirst(mainAspect)} : le mat\u00e9riel impliqu\u00e9`);
+        pushParagraph("## Le mat\u00e9riel impliqu\u00e9");
         pushParagraph(aiGearList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
         pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
@@ -4320,6 +4320,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!sujet) sujet = fallback.sujet;
         return { ...draft, titre, sujet, texte: cleanTexte || fallback.texte };
       }
+
+      const aiFriendlyError = (message) => {
+        const text = String(message || "");
+        if (/HTTP 401|HTTP 403/.test(text)) return "cl\u00e9 API invalide ou non activ\u00e9e";
+        if (/HTTP 422/.test(text)) return "requ\u00eate refus\u00e9e par Mistral (v\u00e9rifiez la cl\u00e9)";
+        if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
+        if (/HTTP 5\d\d/.test(text)) return "service Mistral momentan\u00e9ment indisponible";
+        if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return "connexion \u00e0 Mistral impossible";
+        return text;
+      };
 
       function aiQualityIssues(draft) {
         const texte = String(draft?.texte || "");
@@ -4980,16 +4990,19 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article\u2026");
           const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
           let revised = null;
+          let reviseError = "";
           if (apiKey) {
             try {
               revised = await callMistralRevise(apiKey, draft, instruction);
             } catch (error) {
+              reviseError = aiFriendlyError(error?.message || error);
               console.warn("R\u00e9vision Mistral indisponible, r\u00e9vision locale :", error);
             }
           }
           if (!revised) revised = reviseLocalDraft(draft, instruction);
           revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
           if (applyAiDraft(revised)) {
+            if (reviseError) setAiEditStatus(`Modification appliqu\u00e9e par le moteur local (IA indisponible : ${reviseError}).`, "err");
             if (aiEditInstruction) aiEditInstruction.value = "";
           } else {
             setAiEditStatus("La r\u00e9vision a \u00e9chou\u00e9 : r\u00e9essayez avec une autre formulation.", "err");
@@ -5010,12 +5023,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus("R\u00e9daction de l\u2019annonce en cours\u2026");
           let draft = null;
           let usedMistral = false;
+          let mistralError = "";
           const apiKey = aiKeyInput ? String(aiKeyInput.value || "").trim() : "";
           if (apiKey) {
             try {
               draft = await callMistralDraft(apiKey, topic, (stepLabel) => setAiStatus(stepLabel));
               usedMistral = true;
             } catch (error) {
+              mistralError = aiFriendlyError(error?.message || error);
               console.warn("IA Mistral indisponible, r\u00e9daction locale :", error);
             }
           }
@@ -5106,7 +5121,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           aiReviewState.pdfUrl = aiPdfFile ? URL.createObjectURL(aiPdfFile) : "";
           aiGenerateButton.disabled = false;
           renderAiReview();
-          setAiStatus("Article pr\u00eat : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification.");
+          setAiStatus(usedMistral
+            ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Mistral) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
+            : apiKey
+              ? `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
+              : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Mistral gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
           aiTopicInput.value = "";
         });
       }
