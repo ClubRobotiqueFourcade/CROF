@@ -3941,43 +3941,28 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       };
       document.getElementById("btn-close-ai-assist").onclick = closeAiAssist;
 
-      const AI_KEY_STORAGE = "crof_mistral_api_key";
-      const AI_PROVIDER_STORAGE = "crof_ai_provider";
       const GEMINI_KEY_STORAGE = "crof_gemini_api_key";
       const sanitizeAiKey = (value) => String(value || "").replace(/[\s"']+/g, "");
       const aiKeyStatus = document.getElementById("ai-key-status");
       const btnAiKeyTest = document.getElementById("btn-ai-key-test");
-      const aiProviderSelect = document.getElementById("ai-provider");
-      const aiProvider = () => {
-        try { return localStorage.getItem(AI_PROVIDER_STORAGE) === "gemini" ? "gemini" : "mistral"; } catch (_) { return "mistral"; }
-      };
-      const aiKeyStorageFor = (provider) => (provider === "gemini" ? GEMINI_KEY_STORAGE : AI_KEY_STORAGE);
-      const aiProviderLabel = (provider) => (provider === "gemini" ? "Gemini" : "Mistral");
+      const aiProvider = () => "gemini";
       const renderAiKeyStatus = () => {
         if (!aiKeyStatus) return;
-        const provider = aiProvider();
         const saved = String(aiKeyInput?.value || "").trim();
         aiKeyStatus.textContent = saved
-          ? `\u2705 Cl\u00e9 ${aiProviderLabel(provider)} enregistr\u00e9e sur cet appareil`
+          ? "\u2705 Cl\u00e9 Gemini enregistr\u00e9e sur cet appareil"
           : "\u26a0\ufe0f Aucune cl\u00e9 : la r\u00e9daction utilise le moteur local simple";
       };
       const loadAiKeyForProvider = () => {
         if (!aiKeyInput) return;
-        try { aiKeyInput.value = localStorage.getItem(aiKeyStorageFor(aiProvider())) || ""; } catch (_) {}
-        aiKeyInput.placeholder = `Cl\u00e9 API ${aiProviderLabel(aiProvider())} (optionnel)`;
+        try { aiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
+        aiKeyInput.placeholder = "Cl\u00e9 API Gemini (optionnel)";
         renderAiKeyStatus();
       };
-      if (aiProviderSelect) {
-        aiProviderSelect.value = aiProvider();
-        aiProviderSelect.addEventListener("change", () => {
-          try { localStorage.setItem(AI_PROVIDER_STORAGE, aiProviderSelect.value === "gemini" ? "gemini" : "mistral"); } catch (_) {}
-          loadAiKeyForProvider();
-        });
-      }
       if (aiKeyInput) {
         loadAiKeyForProvider();
         aiKeyInput.addEventListener("change", () => {
-          try { localStorage.setItem(aiKeyStorageFor(aiProvider()), sanitizeAiKey(aiKeyInput.value)); } catch (_) {}
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, sanitizeAiKey(aiKeyInput.value)); } catch (_) {}
           renderAiKeyStatus();
         });
         aiKeyInput.addEventListener("input", renderAiKeyStatus);
@@ -3996,13 +3981,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             aiKeyStatus.textContent = `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`;
             return;
           }
-          const provider = aiProvider();
           btnAiKeyTest.disabled = true;
           aiKeyStatus.className = "field-hint";
-          aiKeyStatus.textContent = `Test de la cl\u00e9 aupr\u00e8s de ${aiProviderLabel(provider)}\u2026`;
+          aiKeyStatus.textContent = "Test de la cl\u00e9 aupr\u00e8s de Gemini\u2026";
           let listedCount = 0;
           try {
-            if (provider === "gemini") {
               const geminiIds = await geminiModelList(key);
               listedCount = geminiIds.length;
               if (!geminiIds.length) throw new Error("HTTP 403 : aucun mod\u00e8le accessible");
@@ -4028,42 +4011,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); } catch (_) {}
               aiKeyStatus.className = "create-feedback ok";
               aiKeyStatus.textContent = `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`;
-            } else {
-            const ids = await mistralModelList(key);
-            listedCount = ids.length;
-            if (!ids.length) throw new Error("HTTP 402 : aucun mod\u00e8le accessible");
-            const probe = [
-              { role: "user", content: "R\u00e9ponds uniquement par OK." }
-            ];
-            const best = pickBestMistralModel(ids);
-            const probeModels = [best, ...pickMistralModelCandidates(ids, [best]).slice(0, 6)].filter(Boolean);
-            let testedModel = "";
-            let probeError = null;
-            for (const model of probeModels) {
-              try {
-                await mistralChatJson(key, probe, 0, 8, model);
-                testedModel = model;
-                break;
-              } catch (probeAttemptError) {
-                probeError = probeAttemptError;
-                if (isFatalMistralError(probeAttemptError?.message)) throw probeAttemptError;
-              }
-            }
-            if (!testedModel) throw probeError || new Error("HTTP 402 : g\u00e9n\u00e9ration refus\u00e9e");
-            try { localStorage.setItem(AI_MODEL_STORAGE, testedModel); } catch (_) {}
-            aiKeyStatus.className = "create-feedback ok";
-            aiKeyStatus.textContent = `\u2705 Cl\u00e9 valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${testedModel} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`;
-            }
           } catch (error) {
             const reason = aiFriendlyError(error?.message || error);
             aiKeyStatus.className = "create-feedback err";
-            if (provider === "gemini") {
-              aiKeyStatus.textContent = `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur aistudio.google.com/apikey et recollez-la.`;
-            } else {
-              aiKeyStatus.textContent = /HTTP 402/.test(String(error?.message))
-                ? `\u274c La cl\u00e9 liste ${listedCount || "?"} mod\u00e8le(s) mais la g\u00e9n\u00e9ration est refus\u00e9e (HTTP 402). Sur console.mistral.ai : 1) Settings \u2192 Phone \u2192 v\u00e9rifiez votre num\u00e9ro (code SMS) ; 2) Subscription \u2192 plan \u00ab Experiment \u00bb actif ; 3) cr\u00e9ez une NOUVELLE cl\u00e9 (API Keys) APR\u00c8S ces \u00e9tapes et recollez-la ici.`
-                : `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur console.mistral.ai (API Keys) et recollez-la.`;
-            }
+            aiKeyStatus.textContent = `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur aistudio.google.com/apikey et recollez-la.`;
           }
           btnAiKeyTest.disabled = false;
         });
@@ -4312,120 +4263,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return { titre, sujet, texte, tags: picked.slice(0, 5) };
       }
 
-      async function mistralChatJson(apiKey, messages, temperature, maxTokens, model) {
-        const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: model || "mistral-large-latest",
-            temperature,
-            max_tokens: maxTokens,
-            messages
-          })
-        });
-        if (!response.ok) {
-          let detail = "";
-          try {
-            const errPayload = await response.json();
-            detail = String(errPayload?.message || errPayload?.detail || errPayload?.error?.message || "").replace(/\s+/g, " ").trim().slice(0, 140);
-          } catch (_) {}
-          throw new Error(`HTTP ${response.status}${detail ? ` : ${detail}` : ""}`);
-        }
-        const payload = await response.json();
-        const content = String(payload?.choices?.[0]?.message?.content || "");
-        const jsonMatch = content.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("R\u00e9ponse IA inattendue.");
-        const parsed = JSON.parse(jsonMatch[0]);
-        if (!parsed || typeof parsed !== "object") throw new Error("R\u00e9ponse IA vide.");
-        return parsed;
-      }
-
-      const AI_WRITER_MODELS = ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest"];
-      const AI_PLAN_MODELS = ["magistral-medium-latest", "magistral-small-latest"];
-      const AI_MODEL_STORAGE = "crof_mistral_model";
-      const isFatalMistralError = (message) => /HTTP 401/.test(String(message || ""));
-      const mistralModelList = async (apiKey) => {
-        const response = await fetch("https://api.mistral.ai/v1/models", {
-          method: "GET",
-          headers: { "Authorization": `Bearer ${apiKey}` }
-        });
-        if (!response.ok) {
-          let detail = "";
-          try {
-            const errPayload = await response.json();
-            detail = String(errPayload?.message || errPayload?.detail || "").replace(/\s+/g, " ").trim().slice(0, 140);
-          } catch (_) {}
-          throw new Error(`HTTP ${response.status}${detail ? ` : ${detail}` : ""}`);
-        }
-        const payload = await response.json();
-        return (payload?.data || []).map((item) => String(item?.id || "")).filter(Boolean);
-      };
-
-      const pickMistralModelCandidates = (ids, exclude) => {
-        const banned = Array.isArray(exclude) ? exclude : [];
-        const usable = (ids || []).filter((id) => !/embed|ocr|moderation|voxtral|devstral|codestral/i.test(id) && !banned.includes(id));
-        const preferences = [/^mistral-small/i, /^magistral-small/i, /^open-mistral/i, /^ministral/i, /^mistral-medium/i, /^mistral-large/i];
-        const ordered = [];
-        for (const pattern of preferences) {
-          const hit = usable.find((id) => pattern.test(id));
-          if (hit) ordered.push(hit);
-        }
-        for (const id of usable) {
-          if (!ordered.includes(id)) ordered.push(id);
-        }
-        return ordered;
-      };
-
-      const pickBestMistralModel = (ids) => {
-        const usable = (ids || []).filter((id) => !/embed|ocr|moderation|voxtral|devstral|codestral/i.test(id));
-        const preferences = [/^mistral-large/i, /^mistral-medium/i, /^mistral-small/i, /^magistral-small/i, /^open-mistral/i, /^ministral/i];
-        for (const pattern of preferences) {
-          const hit = usable.find((id) => pattern.test(id));
-          if (hit) return hit;
-        }
-        return usable[0] || "";
-      };
-
-      const mistralChatAnyModel = (apiKey, messages, temperature, maxTokens, models) => {
-        let savedModel = "";
-        try { savedModel = String(localStorage.getItem(AI_MODEL_STORAGE) || ""); } catch (_) {}
-        const chain = [savedModel, ...models].filter((model, index, all) => model && all.indexOf(model) === index);
-        return (async () => {
-          let lastError = null;
-          for (const model of chain) {
-            try {
-              const result = await mistralChatJson(apiKey, messages, temperature, maxTokens, model);
-              try { localStorage.setItem(AI_MODEL_STORAGE, model); } catch (_) {}
-              return result;
-            } catch (error) {
-              lastError = error;
-              if (isFatalMistralError(error?.message)) throw error;
-            }
-          }
-          if (/HTTP 401|HTTP 402/.test(String(lastError?.message || ""))) {
-            try {
-              const ids = await mistralModelList(apiKey);
-              const candidates = pickMistralModelCandidates(ids, chain).slice(0, 6);
-              for (const model of candidates) {
-                try {
-                  const result = await mistralChatJson(apiKey, messages, temperature, maxTokens, model);
-                  try { localStorage.setItem(AI_MODEL_STORAGE, model); } catch (_) {}
-                  return result;
-                } catch (candidateError) {
-                  if (isFatalMistralError(candidateError?.message)) throw candidateError;
-                }
-              }
-            } catch (listError) {
-              if (isFatalMistralError(listError?.message)) throw listError;
-            }
-          }
-          throw lastError || new Error("HTTP 403");
-        })();
-      };
-
       const GEMINI_MODEL_STORAGE = "crof_gemini_model";
       const geminiModelList = async (apiKey) => {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
@@ -4531,10 +4368,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         })();
       };
 
-      const aiChatAnyModel = (apiKey, messages, temperature, maxTokens, models) => {
-        if (aiProvider() === "gemini") return geminiChatAnyModel(apiKey, messages, temperature, maxTokens);
-        return mistralChatAnyModel(apiKey, messages, temperature, maxTokens, models);
-      };
+      const aiChatAnyModel = (apiKey, messages, temperature, maxTokens) => geminiChatAnyModel(apiKey, messages, temperature, maxTokens);
 
       const aiWikiSentenceTrim = (text, limit) => {
         const clean = String(text || "").replace(/\s+/g, " ").trim();
@@ -4566,7 +4400,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           { role: "system", content: "Tu es ing\u00e9nieur en robotique et tu pr\u00e9pares le plan d\u2019un article pour le blog d\u2019un club. Tu n\u2019\u00e9cris pas encore l\u2019article : tu analyses et tu structures. Exploite les extraits de documentation fournis s\u2019il y en a. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
           { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.${wikiFacts ? `\n\nExtraits de documentation r\u00e9elle (Wikip\u00e9dia) \u00e0 exploiter :\n${wikiFacts}` : ""}\n\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"]}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
         ];
-        return aiChatAnyModel(apiKey, messages, 0.4, 3000, [...AI_PLAN_MODELS, ...AI_WRITER_MODELS]);
+        return aiChatAnyModel(apiKey, messages, 0.4, 3000);
       }
 
       const AI_WRITER_SYSTEM = "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : conseils de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec du mat\u00e9riel r\u00e9el (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG...) et des chiffres pr\u00e9cis (tensions, fr\u00e9quences, dimensions, tol\u00e9rances). 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. NIVEAU EXIG\u00c9 : 600 \u00e0 900 mots au total ; 3 \u00e0 4 sections <h2> ; une <h3> quand un point m\u00e9rite d\u2019\u00eatre d\u00e9taill\u00e9 ; chaque paragraphe apporte une information nouvelle (chiffre, \u00e9tape, exemple ou conseil) ; varie les tournures et la longueur des phrases ; ne recopie jamais la consigne de l\u2019utilisateur ; avant de r\u00e9pondre, relis-toi et supprime toute r\u00e9p\u00e9tition et toute phrase creuse. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
@@ -4597,13 +4431,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         let article = normalizeAiArticle(await aiChatAnyModel(apiKey, [
           { role: "system", content: AI_WRITER_SYSTEM },
           { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}${wikiHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.7, 4000, AI_WRITER_MODELS));
+        ], 0.7, 4000));
         try {
           step("Relecture critique et corrections (passe 3/3)\u2026");
           const reviewed = normalizeAiArticle(await aiChatAnyModel(apiKey, [
             { role: "system", content: AI_CRITIC_SYSTEM },
             { role: "user", content: `Article \u00e0 contr\u00f4ler :\nTitre : ${article.titre || ""}\nR\u00e9sum\u00e9 : ${article.sujet || ""}\nArticle :\n${article.texte || article.contenu_html || ""}\n\nRenvoie la version finale corrig\u00e9e de l\u2019article, exactement au format JSON : {"titre": "titre final", "resume": "r\u00e9sum\u00e9 final de 2 phrases", "tags": ["tags finaux"], "contenu_html": "l\u2019article final mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-          ], 0.4, 4000, AI_WRITER_MODELS));
+          ], 0.4, 4000));
           if (reviewed.texte && reviewed.texte.trim().length > 40) article = reviewed;
         } catch (_) {}
         return article;
@@ -4640,12 +4474,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const aiFriendlyError = (message) => {
         const text = String(message || "");
         const detail = text.includes(" : ") ? text.split(" : ").slice(1).join(" : ") : "";
-        const withDetail = detail ? ` (Mistral r\u00e9pond : ${detail})` : "";
+        const withDetail = detail ? ` (l\u2019IA r\u00e9pond : ${detail})` : "";
         if (/HTTP 401/.test(text)) return `cl\u00e9 API invalide : recopiez-la enti\u00e8rement depuis API Keys avec le bouton Copier${withDetail}`;
         if (/API key not valid/i.test(text)) return `cl\u00e9 API Google invalide : recopiez-la enti\u00e8rement depuis aistudio.google.com/apikey avec le bouton Copier${withDetail}`;
         if (/HTTP 404|not found for API version/i.test(text)) return `mod\u00e8le IA indisponible pour cette cl\u00e9 \u2014 le site essaie automatiquement d\u2019autres mod\u00e8les, r\u00e9essayez${withDetail}`;
-        if (/HTTP 402/.test(text)) return "l\u2019API Mistral refuse cette cl\u00e9 : sur console.mistral.ai, activez le plan gratuit \u00ab Experiment \u00bb (menu Subscription) ET v\u00e9rifiez votre num\u00e9ro de t\u00e9l\u00e9phone (menu Settings \u2192 Phone) \u2014 sans v\u00e9rification t\u00e9l\u00e9phone, l\u2019API reste bloqu\u00e9e m\u00eame avec le plan actif \u2014 puis cr\u00e9ez une NOUVELLE cl\u00e9 (API Keys) et recollez-la ici";
-        if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le Mistral accessible avec cette cl\u00e9, v\u00e9rifiez votre abonnement sur console.mistral.ai${withDetail}`;
+        if (/HTTP 402/.test(text)) return "quota du plan gratuit atteint : attendez quelques minutes, ou cr\u00e9ez une nouvelle cl\u00e9 gratuite sur aistudio.google.com/apikey";
+        if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le IA accessible avec cette cl\u00e9, v\u00e9rifiez-la sur aistudio.google.com/apikey${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
         if (/HTTP 5\d\d/.test(text)) return "service IA momentan\u00e9ment indisponible";
@@ -4668,7 +4502,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const parsed = await aiChatAnyModel(apiKey, [
           { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande. Si la demande demande de d\u00e9tailler ou d\u2019allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
           { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.5, 4000, AI_WRITER_MODELS);
+        ], 0.5, 4000);
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
         if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
@@ -4735,14 +4569,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
 
       async function fetchAiGalleryDataUrls(queries, maxPhotos) {
+        if (maxPhotos <= 0) return [];
+        const loadedList = await Promise.all(queries.map((query) => searchAiPhotos(query).then((candidates) => loadAiPhoto(candidates)).catch(() => null)));
         const photos = [];
         const photoKeys = [];
-        if (maxPhotos <= 0) return photos;
-        for (const query of queries) {
+        for (const loaded of loadedList) {
           if (photos.length >= maxPhotos) break;
-          const candidates = (await searchAiPhotos(query)).filter((url) => !photoKeys.includes(url));
-          const loaded = await loadAiPhoto(candidates);
-          if (!loaded) continue;
+          if (!loaded || photoKeys.includes(loaded.url)) continue;
           try {
             const canvas = document.createElement("canvas");
             const scale = Math.min(1, 1280 / loaded.img.width);
@@ -4837,7 +4670,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           attempts.push(`${translated} sensor`);
         }
         attempts.push("robotics robot", "robot");
-        for (const attempt of attempts) {
+        const firstResults = await Promise.all(attempts.slice(0, 3).map((attempt) => searchCommonsPhotos(attempt).catch(() => [])));
+        for (const urls of firstResults) {
+          if (urls.length) return urls;
+        }
+        for (const attempt of attempts.slice(3)) {
           const urls = await searchCommonsPhotos(attempt);
           if (urls.length) return urls;
         }
@@ -4924,7 +4761,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return lines;
       }
 
-      function buildAiPdfFile(title, sujet, bodyText, memberName, coverPhotoImg) {
+      const aiLoadImageFromSrc = (src) => new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = String(src || "");
+      });
+
+      async function buildAiPdfFile(title, sujet, bodyText, memberName, coverPhotoImg, innerPhotos) {
         const latin1Bytes = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0xFF);
         const marginX = 56;
         const pageW = 595;
@@ -4933,33 +4777,35 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const contentTop = pageH - headerH - 30;
         const contentBottom = 70;
 
-        let imageBytes = null;
-        let imagePixelW = 0;
-        let imagePixelH = 0;
-        let imageDrawW = 0;
-        let imageDrawH = 0;
+        const images = [];
+        const pushJpegImage = (source, targetWidth, quality) => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, targetWidth / source.width);
+          canvas.width = Math.max(1, Math.round(source.width * scale));
+          canvas.height = Math.max(1, Math.round(source.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+          const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+          const maxW = pageW - 2 * marginX;
+          const drawH = Math.min(280, maxW * canvas.height / canvas.width);
+          images.push({ bytes, pixelW: canvas.width, pixelH: canvas.height, drawW: drawH === 280 ? 280 * canvas.width / canvas.height : maxW, drawH });
+        };
         if (coverPhotoImg) {
-          try {
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 900 / coverPhotoImg.width);
-            canvas.width = Math.max(1, Math.round(coverPhotoImg.width * scale));
-            canvas.height = Math.max(1, Math.round(coverPhotoImg.height * scale));
-            const ctx = canvas.getContext("2d");
-            if (ctx) {
-              ctx.drawImage(coverPhotoImg, 0, 0, canvas.width, canvas.height);
-              const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
-              const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-              imageBytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
-              imagePixelW = canvas.width;
-              imagePixelH = canvas.height;
-              const maxW = pageW - 2 * marginX;
-              imageDrawH = Math.min(280, maxW * canvas.height / canvas.width);
-              imageDrawW = imageDrawH === 280 ? 280 * canvas.width / canvas.height : maxW;
-            }
-          } catch (_) {
-            imageBytes = null;
-          }
+          try { pushJpegImage(coverPhotoImg, 900, 0.75); } catch (_) { /* couverture sans photo */ }
         }
+        const innerNeeded = Math.min(3, Math.floor((String(bodyText || "").match(/^##\s+/gm) || []).length / 2));
+        for (const src of (Array.isArray(innerPhotos) ? innerPhotos : []).slice(0, innerNeeded)) {
+          if (images.length >= 4) break;
+          try {
+            const img = typeof src === "string" ? await aiLoadImageFromSrc(src) : src;
+            if (!img || !img.width) continue;
+            pushJpegImage(img, 760, 0.72);
+          } catch (_) { /* photo interieure suivante */ }
+        }
+        const coverImage = images[0] || null;
 
         const items = [];
         const addBlock = (text, font, size, lead, spaceBefore, color) => {
@@ -5026,10 +4872,42 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
         if (items.length < 2) return null;
 
+        const layoutItems = [];
+        if (images.length > 1) {
+          let headingSeen = 0;
+          let photoIdx = 1;
+          for (const item of items) {
+            if (item.runs && item.size === 14 && !item.indent && !item.italic) {
+              headingSeen += 1;
+              if (headingSeen % 2 === 0 && photoIdx < images.length) {
+                const image = images[photoIdx];
+                const photoMaxW = pageW - 2 * marginX - 24;
+                const imgH = Math.min(190, photoMaxW * image.pixelH / image.pixelW);
+                const imgW = imgH === 190 ? 190 * image.pixelW / image.pixelH : photoMaxW;
+                layoutItems.push({ img: photoIdx, imgW, imgH, spaceBefore: 14 });
+                photoIdx += 1;
+              }
+            }
+            layoutItems.push(item);
+          }
+        } else {
+          layoutItems.push(...items);
+        }
+
         const pagesItems = [[]];
         let y = contentTop;
-        if (imageBytes) y -= imageDrawH + 20;
-        for (const item of items) {
+        if (coverImage) y -= coverImage.drawH + 20;
+        for (const item of layoutItems) {
+          if (item.img) {
+            if (y - item.spaceBefore - item.imgH - 8 < contentBottom) {
+              pagesItems.push([]);
+              y = contentTop;
+            }
+            y -= item.spaceBefore;
+            pagesItems[pagesItems.length - 1].push({ ...item, y });
+            y -= item.imgH + 8;
+            continue;
+          }
           if (y - item.spaceBefore - item.lead < contentBottom) {
             pagesItems.push([]);
             y = contentTop;
@@ -5046,14 +4924,22 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           cmds.push(`BT /F1 13 Tf 1 1 1 rg 1 0 0 1 ${marginX} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize("CROF \u00b7 Club Robotique Fourcade"))}) Tj ET`);
           cmds.push(`BT /F3 9 Tf 0.545 0.827 0.933 rg 1 0 0 1 ${pageW - marginX - 76} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize(getLocalToday()))}) Tj ET`);
           cmds.push(`0.133 0.827 0.933 RG 2.4 w 0 ${pageH - headerH} m ${pageW} ${pageH - headerH} l S 0 0 0 RG`);
-          if (pageIndex === 0 && imageBytes) {
-            const imgX = marginX + (pageW - 2 * marginX - imageDrawW) / 2;
-            const imgY = contentTop - imageDrawH;
-            cmds.push(`0.90 0.90 0.93 rg ${imgX + 5} ${imgY - 5} ${imageDrawW} ${imageDrawH} re f 0 0 0 rg`);
-            cmds.push(`q ${imageDrawW.toFixed(1)} 0 0 ${imageDrawH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im0 Do Q`);
-            cmds.push(`0.106 0.063 0.208 RG 1.2 w ${imgX} ${imgY} ${imageDrawW} ${imageDrawH} re S 0 0 0 RG`);
+          if (pageIndex === 0 && coverImage) {
+            const imgX = marginX + (pageW - 2 * marginX - coverImage.drawW) / 2;
+            const imgY = contentTop - coverImage.drawH;
+            cmds.push(`0.90 0.90 0.93 rg ${(imgX + 5).toFixed(1)} ${(imgY - 5).toFixed(1)} ${coverImage.drawW.toFixed(1)} ${coverImage.drawH.toFixed(1)} re f 0 0 0 rg`);
+            cmds.push(`q ${coverImage.drawW.toFixed(1)} 0 0 ${coverImage.drawH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im0 Do Q`);
+            cmds.push(`0.106 0.063 0.208 RG 1.2 w ${imgX.toFixed(1)} ${imgY.toFixed(1)} ${coverImage.drawW.toFixed(1)} ${coverImage.drawH.toFixed(1)} re S 0 0 0 RG`);
           }
           for (const item of pageLineItems) {
+            if (item.img) {
+              const imgX = marginX + (pageW - 2 * marginX - item.imgW) / 2;
+              const imgY = item.y - item.imgH;
+              cmds.push(`0.90 0.90 0.93 rg ${(imgX + 4).toFixed(1)} ${(imgY - 4).toFixed(1)} ${item.imgW.toFixed(1)} ${item.imgH.toFixed(1)} re f 0 0 0 rg`);
+              cmds.push(`q ${item.imgW.toFixed(1)} 0 0 ${item.imgH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im${item.img} Do Q`);
+              cmds.push(`0.106 0.063 0.208 RG 1.1 w ${imgX.toFixed(1)} ${imgY.toFixed(1)} ${item.imgW.toFixed(1)} ${item.imgH.toFixed(1)} re S 0 0 0 RG`);
+              continue;
+            }
             if (item.runs) {
               let x = marginX + (item.indent || 0);
               for (const run of item.runs) {
@@ -5073,8 +4959,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           return cmds.join("\n");
         });
 
-        const hasImage = !!imageBytes;
-        const firstPageObjNum = hasImage ? 7 : 6;
+        const firstPageObjNum = 6 + images.length;
         const objects = [
           "<< /Type /Catalog /Pages 2 0 R >>",
           `<< /Type /Pages /Kids [${pageContents.map((_, i) => `${firstPageObjNum + i * 2} 0 R`).join(" ")}] /Count ${pageCount} >>`,
@@ -5082,14 +4967,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
           "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
         ];
-        if (hasImage) {
+        for (const image of images) {
           objects.push({
-            dict: `<< /Type /XObject /Subtype /Image /Width ${imagePixelW} /Height ${imagePixelH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>`,
-            streamBytes: imageBytes
+            dict: `<< /Type /XObject /Subtype /Image /Width ${image.pixelW} /Height ${image.pixelH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>`,
+            streamBytes: image.bytes
           });
         }
+        const xobjectRefs = images.map((_, i) => `/Im${i} ${6 + i} 0 R`).join(" ");
         pageContents.forEach((content, i) => {
-          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${hasImage ? " /XObject << /Im0 6 0 R >>" : ""} >> /Contents ${firstPageObjNum + i * 2 + 1} 0 R >>`);
+          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${images.length ? ` /XObject << ${xobjectRefs} >>` : ""} >> /Contents ${firstPageObjNum + i * 2 + 1} 0 R >>`);
           objects.push({
             dict: `<< /Length ${latin1Bytes(content).length} >>`,
             streamBytes: latin1Bytes(content)
@@ -5233,7 +5119,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         }
         const engineLine = aiReviewState.engine === "local"
           ? `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 R\u00e9dig\u00e9 par le moteur local simple \u2014 collez et testez votre cl\u00e9 \u00e0 l\u2019\u00e9tape 2 pour la r\u00e9daction IA compl\u00e8te.</p>`
-          : `<p style="margin:2px 0 8px;font-size:12px;color:#6ee7c8;">\ud83e\udd16 R\u00e9dig\u00e9 par l\u2019IA ${aiReviewState.engine === "gemini" ? "Gemini" : "Mistral"} : faits Wikip\u00e9dia, plan raisonneur, auto-critique.</p>`;
+          : `<p style="margin:2px 0 8px;font-size:12px;color:#6ee7c8;">\ud83e\udd16 R\u00e9dig\u00e9 par l\u2019IA Gemini : faits Wikip\u00e9dia, plan raisonneur, auto-critique.</p>`;
         aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${engineLine}${blocks.join("")}`;
       };
 
@@ -5261,7 +5147,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         aiReviewState.draft = { titre, sujet, texte, tags: cleanTags };
         setAiEditStatus("Mise \u00e0 jour du PDF\u2026");
         (async () => {
-          const pdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, aiReviewState.coverPhoto));
+          const pdfFile = await buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, aiReviewState.coverPhoto), state.draftGalleryPhotos);
           if (pdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {
@@ -5321,7 +5207,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               revised = await callMistralRevise(apiKey, draft, instruction);
             } catch (error) {
               reviseError = aiFriendlyError(error?.message || error);
-              console.warn("R\u00e9vision Mistral indisponible, r\u00e9vision locale :", error);
+              console.warn("R\u00e9vision IA indisponible, r\u00e9vision locale :", error);
             }
           }
           if (!revised) revised = reviseLocalDraft(draft, instruction);
@@ -5356,7 +5242,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               usedMistral = true;
             } catch (error) {
               mistralError = aiFriendlyError(error?.message || error);
-              console.warn("IA Mistral indisponible, r\u00e9daction locale :", error);
+              console.warn("IA indisponible, r\u00e9daction locale :", error);
             }
           }
           if (!draft) draft = draftLocalAnnouncement(topic);
@@ -5406,7 +5292,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           const imageKeywords = [...new Set([...mistralImageWords, ...deriveAiImageKeywords(topic, 3)])].filter(Boolean).slice(0, 3);
           if (legacyImageWord) imageKeywords.push(legacyImageWord);
           const photoQueries = aiPhotoQueries(imageKeywords.length ? imageKeywords : ["robotique"]);
-          const coverPhoto = await fetchAiCoverPhoto(photoQueries[0]);
+          const galleryRoom = Math.max(0, MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length);
+          const [coverPhoto, galleryPhotos] = await Promise.all([
+            fetchAiCoverPhoto(photoQueries[0]),
+            fetchAiGalleryDataUrls(photoQueries.slice(1), galleryRoom)
+          ]);
           const coverFile = await makeAiCoverFile(titre, coverPhoto);
           if (coverFile) {
             const coverInputElement = document.getElementById("a-cover");
@@ -5418,16 +5308,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               await new Promise((resolve) => setTimeout(resolve, 1200));
             }
           }
-          setAiStatus("Ajout d\u2019illustrations suppl\u00e9mentaires\u2026");
-          const galleryRoom = Math.max(0, MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length);
-          const galleryPhotos = await fetchAiGalleryDataUrls(photoQueries.slice(1), galleryRoom);
           if (galleryPhotos.length) {
             state.draftGalleryPhotos.push(...galleryPhotos);
             updateGalleryLabel();
             renderActuPreview();
           }
           setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
-          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, coverPhoto));
+          const aiPdfFile = await buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, coverPhoto), galleryPhotos);
           if (aiPdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {
@@ -5448,10 +5335,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           aiGenerateButton.disabled = false;
           renderAiReview();
           setAiStatus(usedMistral
-            ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Mistral) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
+            ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Gemini) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
             : apiKey
               ? `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
-              : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Mistral gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
+              : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Gemini gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
           aiTopicInput.value = "";
         });
       }
