@@ -5882,13 +5882,20 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const tags = [...state.tagsToDelete];
         if (!tags.length || !state.tagDeletionMode) return;
         const label = tags.length === 1 ? `#${tags[0]}` : `${tags.length} tags (${tags.map((t) => `#${t}`).join(", ")})`;
-        if (!window.confirm(`Retirer ${label} de ta liste de tags ? Les annonces ne seront pas modifi\u00e9es.`)) return;
+        if (!window.confirm(`Supprimer d\u00e9finitivement ${label} de TA liste de tags ? Chaque membre a sa propre liste sur son appareil, les annonces d\u00e9j\u00e0 publi\u00e9es ne sont pas modifi\u00e9es.`)) return;
         for (const tag of tags) {
+          const cleanTag = String(tag || "").trim().toLowerCase().replace(/^#+/, "");
+          state.deletedTags.add(cleanTag);
           state.hiddenFilterTags.add(String(tag).trim().toLocaleLowerCase("fr"));
           state.tags.delete(tag);
+          for (const existing of [...state.customTagPool]) {
+            if (String(existing || "").trim().toLowerCase().replace(/^#+/, "") === cleanTag) state.customTagPool.delete(existing);
+          }
         }
         try {
           localStorage.setItem("crof-hidden-filter-tags-v1", JSON.stringify([...state.hiddenFilterTags]));
+          localStorage.setItem(DELETED_TAGS_KEY, JSON.stringify([...state.deletedTags]));
+          localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool]));
         } catch (error) {
           deleteTagStatus.textContent = "Impossible d'enregistrer ce choix sur cet appareil.";
           return;
@@ -5900,8 +5907,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         renderTagsBar();
         renderFeed();
         deleteTagStatus.textContent = tags.length === 1
-          ? `#${tags[0]} a \u00e9t\u00e9 retir\u00e9 de ta liste. Les annonces restent intactes.`
-          : `${tags.length} tags ont \u00e9t\u00e9 retir\u00e9s de ta liste. Les annonces restent intactes.`;
+          ? `#${tags[0]} a \u00e9t\u00e9 supprim\u00e9 d\u00e9finitivement de ta liste (les autres membres gardent leurs propres tags). Tu peux le recr\u00e9er quand tu veux.`
+          : `${tags.length} tags ont \u00e9t\u00e9 supprim\u00e9s d\u00e9finitivement de ta liste (les autres membres gardent leurs propres tags). Tu peux les recr\u00e9er quand tu veux.`;
       };
 
       document.getElementById("btn-reset").onclick = () => {
