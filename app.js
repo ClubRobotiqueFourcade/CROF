@@ -4012,6 +4012,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               const geminiCandidates = pickGeminiModelCandidates(geminiIds).slice(0, 6);
               let geminiTested = "";
               let geminiProbeError = null;
+              let geminiRealError = null;
               for (const model of geminiCandidates) {
                 try {
                   await geminiChatJson(key, geminiProbe, 0, 64, model);
@@ -4019,10 +4020,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
                   break;
                 } catch (geminiAttemptError) {
                   geminiProbeError = geminiAttemptError;
-                  if (/HTTP 400/.test(String(geminiAttemptError?.message)) && /API key not valid/i.test(String(geminiAttemptError?.message))) throw geminiAttemptError;
+                  if (/API key not valid/i.test(String(geminiAttemptError?.message))) throw geminiAttemptError;
+                  if (!/HTTP 404|not found/i.test(String(geminiAttemptError?.message)) && !geminiRealError) geminiRealError = geminiAttemptError;
                 }
               }
-              if (!geminiTested) throw geminiProbeError || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
+              if (!geminiTested) throw geminiRealError || geminiProbeError || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
               try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); } catch (_) {}
               aiKeyStatus.className = "create-feedback ok";
               aiKeyStatus.textContent = `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`;
@@ -4445,8 +4447,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       };
 
       const pickGeminiModelCandidates = (ids) => {
-        const usable = (ids || []).filter((id) => /gemini/i.test(id) && !/embedding|aqa|imagen|veo|tts|live/i.test(id));
-        const preferences = [/^gemini-2\.0-flash/i, /^gemini-2\.5-flash/i, /^gemini-1\.5-flash/i, /^gemini-.+flash/i, /^gemini-.+pro/i];
+        const usable = (ids || []).filter((id) => /gemini/i.test(id) && !/embedding|aqa|imagen|veo|tts|live|gemini-1\.[05]/i.test(id));
+        const preferences = [/^gemini-2\.0-flash(?!-lite)/i, /^gemini-2\.5-flash(?!-lite)/i, /^gemini-flash-latest/i, /^gemini-2\.5-flash-lite/i, /^gemini-.+flash(?!-lite)/i, /^gemini-.+flash/i, /^gemini-.+pro/i];
         const ordered = [];
         for (const pattern of preferences) {
           const hit = usable.find((id) => pattern.test(id));
@@ -4465,6 +4467,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           contents,
           generationConfig: { temperature, maxOutputTokens: maxTokens, responseMimeType: "application/json" }
         };
+        if (/^gemini-2\.5.+flash/i.test(model || "")) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
         if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-2.0-flash")}:generateContent`, {
           method: "POST",
@@ -4491,9 +4494,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const geminiChatAnyModel = (apiKey, messages, temperature, maxTokens) => {
         let savedModel = "";
         try { savedModel = String(localStorage.getItem(GEMINI_MODEL_STORAGE) || ""); } catch (_) {}
-        const chain = [savedModel, "gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"].filter((model, index, all) => model && all.indexOf(model) === index);
+        const chain = [savedModel, "gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter((model, index, all) => model && all.indexOf(model) === index);
         return (async () => {
           let lastError = null;
+          let realError = null;
           for (const model of chain) {
             try {
               const result = await geminiChatJson(apiKey, messages, temperature, maxTokens, model);
@@ -4501,10 +4505,29 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               return result;
             } catch (error) {
               lastError = error;
-              if (/HTTP 400/.test(String(error?.message || "")) && /API key not valid/i.test(String(error?.message || ""))) throw error;
+              if (/API key not valid/i.test(String(error?.message || ""))) throw error;
+              if (!/HTTP 404|not found/i.test(String(error?.message || "")) && !realError) realError = error;
             }
           }
-          throw lastError || new Error("HTTP 403");
+          if (/HTTP 404|HTTP 429|not found|HTTP 5\d\d/i.test(String(lastError?.message || ""))) {
+            try {
+              const ids = await geminiModelList(apiKey);
+              const candidates = pickGeminiModelCandidates(ids).filter((model) => !chain.includes(model)).slice(0, 6);
+              for (const model of candidates) {
+                try {
+                  const result = await geminiChatJson(apiKey, messages, temperature, maxTokens, model);
+                  try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+                  return result;
+                } catch (candidateError) {
+                  lastError = candidateError;
+                  if (/API key not valid/i.test(String(candidateError?.message || ""))) throw candidateError;
+                }
+              }
+            } catch (listError) {
+              if (/API key not valid/i.test(String(listError?.message || ""))) throw listError;
+            }
+          }
+          throw realError || lastError || new Error("HTTP 403");
         })();
       };
 
@@ -4619,6 +4642,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const detail = text.includes(" : ") ? text.split(" : ").slice(1).join(" : ") : "";
         const withDetail = detail ? ` (Mistral r\u00e9pond : ${detail})` : "";
         if (/HTTP 401/.test(text)) return `cl\u00e9 API invalide : recopiez-la enti\u00e8rement depuis API Keys avec le bouton Copier${withDetail}`;
+        if (/API key not valid/i.test(text)) return `cl\u00e9 API Google invalide : recopiez-la enti\u00e8rement depuis aistudio.google.com/apikey avec le bouton Copier${withDetail}`;
+        if (/HTTP 404|not found for API version/i.test(text)) return `mod\u00e8le IA indisponible pour cette cl\u00e9 \u2014 le site essaie automatiquement d\u2019autres mod\u00e8les, r\u00e9essayez${withDetail}`;
         if (/HTTP 402/.test(text)) return "l\u2019API Mistral refuse cette cl\u00e9 : sur console.mistral.ai, activez le plan gratuit \u00ab Experiment \u00bb (menu Subscription) ET v\u00e9rifiez votre num\u00e9ro de t\u00e9l\u00e9phone (menu Settings \u2192 Phone) \u2014 sans v\u00e9rification t\u00e9l\u00e9phone, l\u2019API reste bloqu\u00e9e m\u00eame avec le plan actif \u2014 puis cr\u00e9ez une NOUVELLE cl\u00e9 (API Keys) et recollez-la ici";
         if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le Mistral accessible avec cette cl\u00e9, v\u00e9rifiez votre abonnement sur console.mistral.ai${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
