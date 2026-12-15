@@ -4398,14 +4398,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       async function planMistralArticle(apiKey, subject, wikiFacts) {
         const messages = [
           { role: "system", content: "Tu es ing\u00e9nieur en robotique et tu pr\u00e9pares le plan d\u2019un article pour le blog d\u2019un club. Tu n\u2019\u00e9cris pas encore l\u2019article : tu analyses et tu structures. Exploite les extraits de documentation fournis s\u2019il y en a. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
-          { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.${wikiFacts ? `\n\nExtraits de documentation r\u00e9elle (Wikip\u00e9dia) \u00e0 exploiter :\n${wikiFacts}` : ""}\n\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"]}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
+          { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.${wikiFacts ? `\n\nExtraits de documentation r\u00e9elle (Wikip\u00e9dia) \u00e0 exploiter :\n${wikiFacts}` : ""}\n\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"], "image": "2 ou 3 mots de recherche d\u2019image en ANGLAIS, tr\u00e8s pr\u00e9cis et repr\u00e9sentatifs de cette section (exemples : robot arm servo, lidar scanner robot, 3d printer nozzle)"}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections, chacune avec son champ image. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
         ];
         return aiChatAnyModel(apiKey, messages, 0.4, 3000);
       }
 
-      const AI_WRITER_SYSTEM = "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : conseils de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec du mat\u00e9riel r\u00e9el (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG...) et des chiffres pr\u00e9cis (tensions, fr\u00e9quences, dimensions, tol\u00e9rances). 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. NIVEAU EXIG\u00c9 : 600 \u00e0 900 mots au total ; 3 \u00e0 4 sections <h2> ; une <h3> quand un point m\u00e9rite d\u2019\u00eatre d\u00e9taill\u00e9 ; chaque paragraphe apporte une information nouvelle (chiffre, \u00e9tape, exemple ou conseil) ; varie les tournures et la longueur des phrases ; ne recopie jamais la consigne de l\u2019utilisateur ; avant de r\u00e9pondre, relis-toi et supprime toute r\u00e9p\u00e9tition et toute phrase creuse. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
+      const AI_WRITER_SYSTEM = "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : conseils de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec du mat\u00e9riel r\u00e9el (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG...) et des chiffres pr\u00e9cis (tensions, fr\u00e9quences, dimensions, tol\u00e9rances). 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. NIVEAU EXIG\u00c9 : 600 \u00e0 900 mots au total ; 3 \u00e0 4 sections <h2> ; une <h3> quand un point m\u00e9rite d\u2019\u00eatre d\u00e9taill\u00e9 ; chaque paragraphe apporte une information nouvelle (chiffre, \u00e9tape, exemple ou conseil) ; varie les tournures et la longueur des phrases ; ne recopie jamais la consigne de l\u2019utilisateur ; avant de r\u00e9pondre, relis-toi et supprime toute r\u00e9p\u00e9tition et toute phrase creuse. 5) Fran\u00e7ais impeccable : orthographe, grammaire, accords et conjugaison sans aucune faute ; typographie fran\u00e7aise soign\u00e9e (espace avant : ; ! ?, apostrophes typographiques). R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
 
-      const AI_CRITIC_SYSTEM = "Tu es le contr\u00f4leur qualit\u00e9 du blog du CROF, un club de robotique. On te donne un article d\u00e9j\u00e0 r\u00e9dig\u00e9 : relis-le en r\u00e9dacteur exigeant et renvoie la version finale am\u00e9lior\u00e9e. GRILLE DE CONTR\u00d4LE : 1) supprime toute phrase r\u00e9p\u00e9t\u00e9e ou quasi identique \u00e0 une autre ; 2) supprime toute phrase creuse sans information concr\u00e8te ; 3) vise 600 \u00e0 900 mots, 3 \u00e0 4 sections <h2> avec des <h3> utiles, des listes \u00e0 puces, des notions en gras, du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis : ajoute ce qui manque ; 4) garde le style du club : droit au but, concret, paragraphes courts, aucune introduction g\u00e9n\u00e9rale. Ne recopie jamais cette demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
+      const AI_CRITIC_SYSTEM = "Tu es le contr\u00f4leur qualit\u00e9 du blog du CROF, un club de robotique. On te donne un article d\u00e9j\u00e0 r\u00e9dig\u00e9 : relis-le en r\u00e9dacteur exigeant et renvoie la version finale am\u00e9lior\u00e9e. GRILLE DE CONTR\u00d4LE : 1) supprime toute phrase r\u00e9p\u00e9t\u00e9e ou quasi identique \u00e0 une autre ; 2) supprime toute phrase creuse sans information concr\u00e8te ; 3) vise 600 \u00e0 900 mots, 3 \u00e0 4 sections <h2> avec des <h3> utiles, des listes \u00e0 puces, des notions en gras, du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis : ajoute ce qui manque ; 4) garde le style du club : droit au but, concret, paragraphes courts, aucune introduction g\u00e9n\u00e9rale ; 5) corrige toute faute d\u2019orthographe, de grammaire, d\u2019accord, de conjugaison ou de ponctuation, avec la typographie fran\u00e7aise (espace avant : ; ! ?). Ne recopie jamais cette demande. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
 
       const normalizeAiArticle = (parsed) => {
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
@@ -4430,18 +4430,31 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const wikiHint = wikiFacts ? `\n\nFaits v\u00e9rifi\u00e9s \u00e0 exploiter dans l\u2019article (sans jamais les recopier mot pour mot) :\n${wikiFacts}` : "";
         let article = normalizeAiArticle(await aiChatAnyModel(apiKey, [
           { role: "system", content: AI_WRITER_SYSTEM },
-          { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}${wikiHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
+          { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}${wikiHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 5 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>", "image_mots": ["3 ou 4 recherches d\u2019image en ANGLAIS, tr\u00e8s pr\u00e9cises et en rapport DIRECT avec le sujet trait\u00e9 (exemples : robot arm servo, lidar scanner robot, arduino breadboard wiring)"]}` }
         ], 0.7, 4000));
+        const planImages = plan && Array.isArray(plan.sections) ? plan.sections.map((s) => String(s?.image || "").trim()).filter(Boolean) : [];
+        if (planImages.length) article.image_mots = [...new Set([...(Array.isArray(article.image_mots) ? article.image_mots : []), ...planImages])].slice(0, 5);
+        const keptImages = Array.isArray(article.image_mots) ? [...article.image_mots] : [];
         try {
           step("Relecture critique et corrections (passe 3/3)\u2026");
           const reviewed = normalizeAiArticle(await aiChatAnyModel(apiKey, [
             { role: "system", content: AI_CRITIC_SYSTEM },
             { role: "user", content: `Article \u00e0 contr\u00f4ler :\nTitre : ${article.titre || ""}\nR\u00e9sum\u00e9 : ${article.sujet || ""}\nArticle :\n${article.texte || article.contenu_html || ""}\n\nRenvoie la version finale corrig\u00e9e de l\u2019article, exactement au format JSON : {"titre": "titre final", "resume": "r\u00e9sum\u00e9 final de 2 phrases", "tags": ["tags finaux"], "contenu_html": "l\u2019article final mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
           ], 0.4, 4000));
-          if (reviewed.texte && reviewed.texte.trim().length > 40) article = reviewed;
+          if (reviewed.texte && reviewed.texte.trim().length > 40) {
+            article = reviewed;
+            if (keptImages.length && !(Array.isArray(article.image_mots) && article.image_mots.length)) article.image_mots = keptImages;
+          }
         } catch (_) {}
         return article;
       }
+
+      const aiFixFrenchLine = (line) => String(line || "")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/\s+([,;.])/g, "$1")
+        .replace(/([:;!?])(?=[A-Za-z\u00C0-\u017F])/g, "$1 ")
+        .replace(/\u00AB(?=[^\s])/g, "\u00AB ")
+        .replace(/\b([\p{L}]{2,}) \1\b/giu, "$1");
 
       function sanitizeAiDraft(draft, topic) {
         const fallback = draftLocalAnnouncement(topic);
@@ -4450,7 +4463,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           const seen = new Set();
           const out = [];
           for (const line of String(text || "").split("\n")) {
-            const trimmed = line.trim();
+            const trimmed = aiFixFrenchLine(line.trim());
             if (!trimmed) continue;
             const key = aiSentenceKey(trimmed);
             if (key) {
@@ -4495,12 +4508,14 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (!/^## /m.test(texte)) issues.push("structure l\u2019article avec 3 \u00e0 4 sous-titres en sections");
         if (!/\*\*[^*]+\*\*/.test(texte)) issues.push("mets les notions techniques importantes en gras");
         if (!/^- /m.test(texte)) issues.push("ajoute au moins une liste \u00e0 puces d\u2019\u00e9tapes ou de conseils concrets");
+        if (/\b([\p{L}]{2,}) \1\b/iu.test(texte)) issues.push("relis tout l\u2019article et supprime les mots doubl\u00e9s (ex. \u00ab le le \u00bb) : corrige aussi toute faute d\u2019orthographe ou de grammaire");
+        if (/\s+[,;.]/.test(texte) || /[A-Za-z\u00C0-\u017F][:;!?][A-Za-z\u00C0-\u017F]/.test(texte)) issues.push("corrige la ponctuation fran\u00e7aise : une espace apr\u00e8s : ; ! ? et jamais d\u2019espace avant , . ;");
         return issues;
       }
 
       async function callMistralRevise(apiKey, draft, instruction) {
         const parsed = await aiChatAnyModel(apiKey, [
-          { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande. Si la demande demande de d\u00e9tailler ou d\u2019allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
+          { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande, et corrige toute faute d\u2019orthographe ou de grammaire. Si la demande demande de d\u00e9tailler ou d\u2019allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
           { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
         ], 0.5, 4000);
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
@@ -4612,7 +4627,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         ["batterie", "battery"], ["batteries", "battery"],
         ["vision", "machine vision"], ["camera", "camera"], ["cameras", "camera"],
         ["arduino", "arduino"], ["raspberry", "raspberry"], ["code", "code"],
-        ["informatique", "computer"], ["salon", "robotics exhibition"], ["exposition", "robotics exhibition"]
+        ["informatique", "computer"], ["salon", "robotics exhibition"], ["exposition", "robotics exhibition"],
+        ["servo", "servo motor"], ["servomoteur", "servo motor"], ["roue", "wheel"], ["roues", "wheel"],
+        ["bras", "robot arm"], ["pince", "robot gripper"], ["chassis", "robot chassis"], ["carte", "circuit board"],
+        ["circuit", "circuit board"], ["shield", "arduino shield"], ["breadboard", "breadboard"],
+        ["ligne", "line follower robot"], ["suivi", "line follower robot"], ["boussole", "compass"],
+        ["gps", "gps navigation"], ["bluetooth", "bluetooth"], ["wifi", "wifi"], ["led", "led light"],
+        ["ecran", "display screen"], ["atelier", "workshop"], ["assemblage", "robot assembly"],
+        ["orientation", "robot navigation"], ["simulation", "robot simulation"], ["usine", "industrial robot"],
+        ["bras-articule", "industrial robot arm"], ["soudures", "soldering"], ["imprimante3d", "3d printer"]
       ]);
 
       const translateAiQuery = (query) => {
@@ -5287,9 +5310,11 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           renderActuPreview();
 
           setAiStatus("Recherche des photos illustrant le th\u00e8me\u2026");
-          const mistralImageWords = Array.isArray(draft.image_mots) ? draft.image_mots.map((w) => String(w).trim()).filter(Boolean) : [];
+          const aiImageWords = [...new Set((Array.isArray(draft.image_mots) ? draft.image_mots : []).map((w) => String(w).trim()).filter(Boolean))];
           const legacyImageWord = String(draft.image_mot || "").trim();
-          const imageKeywords = [...new Set([...mistralImageWords, ...deriveAiImageKeywords(topic, 3)])].filter(Boolean).slice(0, 3);
+          const imageKeywords = (aiImageWords.length >= 2
+            ? aiImageWords
+            : [...new Set([...aiImageWords, ...deriveAiImageKeywords(topic, 3)])]).filter(Boolean).slice(0, 4);
           if (legacyImageWord) imageKeywords.push(legacyImageWord);
           const photoQueries = aiPhotoQueries(imageKeywords.length ? imageKeywords : ["robotique"]);
           const galleryRoom = Math.max(0, MAX_GALLERY_PHOTOS - state.draftGalleryPhotos.length);
