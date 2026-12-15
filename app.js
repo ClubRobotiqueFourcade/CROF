@@ -3946,6 +3946,21 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       const aiKeyStatus = document.getElementById("ai-key-status");
       const btnAiKeyTest = document.getElementById("btn-ai-key-test");
       const aiProvider = () => "gemini";
+      const AI_STATUS_CLEAR_MS = 5000;
+      const autoClearStatus = (el, kind, message) => {
+        el.className = kind ? `create-feedback ${kind}` : "field-hint";
+        el.textContent = message;
+        if (el._clearTimer) clearTimeout(el._clearTimer);
+        el._clearTimer = null;
+        if (kind) {
+          el._clearTimer = setTimeout(() => {
+            if (el.textContent === message) {
+              el.className = "field-hint";
+              el.textContent = "";
+            }
+          }, AI_STATUS_CLEAR_MS);
+        }
+      };
       const renderAiKeyStatus = () => {
         if (!aiKeyStatus) return;
         const saved = String(aiKeyInput?.value || "").trim();
@@ -3972,18 +3987,15 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         btnAiKeyTest.addEventListener("click", async () => {
           const key = sanitizeAiKey(aiKeyInput?.value);
           if (!key) {
-            aiKeyStatus.className = "create-feedback err";
-            aiKeyStatus.textContent = "\u26a0\ufe0f Collez d\u2019abord votre cl\u00e9 dans le champ ci-dessus.";
+            autoClearStatus(aiKeyStatus, "err", "\u26a0\ufe0f Collez d\u2019abord votre cl\u00e9 dans le champ ci-dessus.");
             return;
           }
           if (key.length < 20) {
-            aiKeyStatus.className = "create-feedback err";
-            aiKeyStatus.textContent = `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`;
+            autoClearStatus(aiKeyStatus, "err", `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`);
             return;
           }
           btnAiKeyTest.disabled = true;
-          aiKeyStatus.className = "field-hint";
-          aiKeyStatus.textContent = "Test de la cl\u00e9 aupr\u00e8s de Gemini\u2026";
+          autoClearStatus(aiKeyStatus, "", "Test de la cl\u00e9 aupr\u00e8s de Gemini\u2026");
           let listedCount = 0;
           try {
               const geminiIds = await geminiModelList(key);
@@ -4006,12 +4018,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
                 throw probeErrors.find((probeError) => !/HTTP 404|not found/i.test(String(probeError?.message))) || probeErrors[0] || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
               }
               try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); } catch (_) {}
-              aiKeyStatus.className = "create-feedback ok";
-              aiKeyStatus.textContent = `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`;
+              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`);
           } catch (error) {
             const reason = aiFriendlyError(error?.message || error);
-            aiKeyStatus.className = "create-feedback err";
-            aiKeyStatus.textContent = `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur aistudio.google.com/apikey et recollez-la.`;
+            autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur aistudio.google.com/apikey et recollez-la.`);
           }
           btnAiKeyTest.disabled = false;
         });
@@ -4019,8 +4029,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const setAiStatus = (message, kind = "") => {
         if (!aiStatus) return;
-        aiStatus.className = kind ? `create-feedback ${kind}` : "field-hint";
-        aiStatus.textContent = message;
+        autoClearStatus(aiStatus, kind, message);
       };
 
       const AI_INSTRUCTION_RE = /^(?:s['\u2019]il\s+te\s+pla[\u00eei]t[,]?\s*)?(?:tu\s+peux\s+|peux-tu\s+|j['\u2019]aimer(?:ais)?\s+(?:que\s+tu\s+)?)?(?:[\u00e9e]cri(?:s|re|t)|r[\u00e9e]dig\w*|fais|faire|cr[\u00e9e]e\w*|g[\u00e9e]n[\u00e8e]r\w*|donn\w+|produis\w*|pr[\u00e9e]par\w*|annonc\w+|publi\w+)\s+(?:moi\s+|nous\s+|lui\s+)?(?:un|une|du|de\s+la|des|le|la|les|l['\u2019])?\s*(?:bel{1,2}e?\s+|beau\s+|super\s+|inspirant\w*\s+|int[\u00e9e]ressant\w*\s+|court\w*\s+|long\w*\s+|petit\w*\s+|simple\s+|sympa\w*\s+|nouvel?\w*\s+)?(?:article|annonce|texte|post|actualit\w*|news|communiqu\w*)\s*(?:(?:inspirant\w*|int[\u00e9e]ressant\w*|court\w*|long\w*|simple\s*|sympa\w*|bel{1,2}e?\s*|beau\s*|super\s*|petit\w*|nouvel?\w*)\s*)?(?:de\s+blog\s*)?(?:sur|au\s+sujet\s+de|concernant|de|d['\u2019]|pour|\u00e0\s+propos\s+de)?\s*[:;,\-\u2013]?\s*/i;
@@ -4341,7 +4350,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           contents,
           generationConfig: { temperature, maxOutputTokens: maxTokens, responseMimeType: "application/json" }
         };
-        if (/^gemini-2\.5.+flash/i.test(model || "")) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        if (/gemini-2\.5|gemini-flash/i.test(model || "")) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
         if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
         const response = await geminiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-2.0-flash")}:generateContent`, {
           method: "POST",
@@ -4474,12 +4483,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (typeof onPass2 === "function") {
           try { onPass2(article); } catch (_) {}
         }
+        const qualityNotes = aiQualityIssues(article);
         try {
-          step("Relecture critique et corrections (passe 3/3)\u2026");
-          const reviewed = normalizeAiArticle(await aiChatAnyModel(apiKey, [
+          step(qualityNotes.length ? "Relecture critique et corrections (passe 3/3)\u2026" : "Relecture rapide : aucun d\u00e9faut d\u00e9tect\u00e9, validation directe\u2026");
+          const reviewed = qualityNotes.length ? normalizeAiArticle(await aiChatAnyModel(apiKey, [
             { role: "system", content: AI_CRITIC_SYSTEM },
             { role: "user", content: `Article \u00e0 contr\u00f4ler :\nTitre : ${article.titre || ""}\nR\u00e9sum\u00e9 : ${article.sujet || ""}\nArticle :\n${article.texte || article.contenu_html || ""}\n\nRenvoie la version finale corrig\u00e9e de l\u2019article, exactement au format JSON : {"titre": "titre final", "resume": "r\u00e9sum\u00e9 final de 2 phrases", "tags": ["tags finaux"], "contenu_html": "l\u2019article final mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-          ], 0.4, 4000));
+          ], 0.4, 4000)) : article;
           if (reviewed.texte && reviewed.texte.trim().length > 40) {
             article = reviewed;
             if (keptImages.length && !(Array.isArray(article.image_mots) && article.image_mots.length)) article.image_mots = keptImages;
@@ -5187,8 +5197,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const setAiEditStatus = (message, kind = "") => {
         if (!aiEditStatus) return;
-        aiEditStatus.className = kind ? `create-feedback ${kind}` : "field-hint";
-        aiEditStatus.textContent = message;
+        autoClearStatus(aiEditStatus, kind, message);
       };
 
       const escapeAiHtml = (text) => String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
