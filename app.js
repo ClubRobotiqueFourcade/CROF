@@ -3978,11 +3978,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           aiKeyStatus.className = "field-hint";
           aiKeyStatus.textContent = "Test de la cl\u00e9 aupr\u00e8s de Mistral\u2026";
           try {
-            await mistralChatJson(key, [
+            await mistralChatAnyModel(key, [
               { role: "user", content: "R\u00e9ponds uniquement par OK." }
-            ], 0, 8);
+            ], 0, 8, AI_WRITER_MODELS);
+            let workingModel = "";
+            try { workingModel = String(localStorage.getItem(AI_MODEL_STORAGE) || ""); } catch (_) {}
             aiKeyStatus.className = "create-feedback ok";
-            aiKeyStatus.textContent = "\u2705 Cl\u00e9 valide : l\u2019IA compl\u00e8te (faits Wikip\u00e9dia, plan raisonneur, auto-critique) est active.";
+            aiKeyStatus.textContent = `\u2705 Cl\u00e9 valide : l\u2019IA compl\u00e8te est active${workingModel ? ` (mod\u00e8le retenu : ${workingModel})` : ""}.`;
           } catch (error) {
             aiKeyStatus.className = "create-feedback err";
             aiKeyStatus.textContent = `\u274c Test \u00e9chou\u00e9 : ${aiFriendlyError(error?.message || error)}. Recr\u00e9ez une cl\u00e9 sur console.mistral.ai (API Keys) et recollez-la.`;
@@ -4265,6 +4267,33 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return parsed;
       }
 
+      const AI_WRITER_MODELS = ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest"];
+      const AI_PLAN_MODELS = ["magistral-medium-latest", "magistral-small-latest"];
+      const AI_MODEL_STORAGE = "crof_mistral_model";
+      const isModelTierError = (message) => {
+        const text = String(message || "");
+        return /HTTP 403/.test(text) || /not available|subscription|tier|permission|plan/i.test(text);
+      };
+      const mistralChatAnyModel = (apiKey, messages, temperature, maxTokens, models) => {
+        let savedModel = "";
+        try { savedModel = String(localStorage.getItem(AI_MODEL_STORAGE) || ""); } catch (_) {}
+        const chain = [savedModel, ...models].filter((model, index, all) => model && all.indexOf(model) === index);
+        return (async () => {
+          let lastError = null;
+          for (const model of chain) {
+            try {
+              const result = await mistralChatJson(apiKey, messages, temperature, maxTokens, model);
+              try { localStorage.setItem(AI_MODEL_STORAGE, model); } catch (_) {}
+              return result;
+            } catch (error) {
+              lastError = error;
+              if (!isModelTierError(error?.message)) throw error;
+            }
+          }
+          throw lastError || new Error("HTTP 403");
+        })();
+      };
+
       const aiWikiSentenceTrim = (text, limit) => {
         const clean = String(text || "").replace(/\s+/g, " ").trim();
         if (clean.length <= limit) return clean;
@@ -4295,11 +4324,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           { role: "system", content: "Tu es ing\u00e9nieur en robotique et tu pr\u00e9pares le plan d\u2019un article pour le blog d\u2019un club. Tu n\u2019\u00e9cris pas encore l\u2019article : tu analyses et tu structures. Exploite les extraits de documentation fournis s\u2019il y en a. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
           { role: "user", content: `Sujet : \u00ab ${subject} \u00bb.${wikiFacts ? `\n\nExtraits de documentation r\u00e9elle (Wikip\u00e9dia) \u00e0 exploiter :\n${wikiFacts}` : ""}\n\nAnalyse le sujet en ing\u00e9nieur et produis un plan d\u2019article concret. R\u00e9ponds UNIQUEMENT avec un objet JSON valide :\n{"angle": "le vrai d\u00e9fi technique du sujet en 1 phrase", "composants": ["4 \u00e0 6 composants r\u00e9els pr\u00e9cis (exemples : Arduino Uno, ESP32, Raspberry Pi 4, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG, servo SG90)"], "sections": [{"titre": "sous-titre concret", "points": ["2 \u00e0 4 points techniques pr\u00e9cis \u00e0 d\u00e9velopper"]}], "pieges": ["2 erreurs fr\u00e9quentes \u00e0 \u00e9viter"]}\nPr\u00e9vois 3 \u00e0 4 sections. Chaque point doit apporter une info v\u00e9rifiable : valeur num\u00e9rique, formule, nom de broche ou d\u2019algorithme, ordre de grandeur ou \u00e9tape de d\u00e9bogage.` }
         ];
-        try {
-          return await mistralChatJson(apiKey, messages, 0.4, 3000, "magistral-medium-latest");
-        } catch (_) {
-          return await mistralChatJson(apiKey, messages, 0.4, 1200, "mistral-large-latest");
-        }
+        return mistralChatAnyModel(apiKey, messages, 0.4, 3000, [...AI_PLAN_MODELS, ...AI_WRITER_MODELS]);
       }
 
       const AI_WRITER_SYSTEM = "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Quand on te donne un th\u00e8me, ta mission est de r\u00e9diger un article complet, captivant, pr\u00e9cis techniquement et pr\u00eat \u00e0 \u00eatre publi\u00e9 directement sur le site. CE QUE TU DOIS FAIRE \u00c0 CHAQUE FOIS : 1) Analyse le sujet en ing\u00e9nieur : identifie le vrai d\u00e9fi technique, les composants concern\u00e9s (capteurs, moteurs, microcontr\u00f4leurs, ch\u00e2ssis) et les lois ou algorithmes en jeu. 2) Va droit au but : interdiction des introductions g\u00e9n\u00e9rales ou du blabla inutile (\u00ab De nos jours, la robotique... \u00bb) : commence imm\u00e9diatement par un cas concret d\u2019atelier, un probl\u00e8me technique r\u00e9el ou une question pr\u00e9cise. 3) Reste concret et utile : conseils de c\u00e2blage, de programmation, de choix de composants ou de d\u00e9bogage, avec du mat\u00e9riel r\u00e9el (Arduino Uno, ESP32, Raspberry Pi, HC-SR04, MPU-6050, LiDAR RPLidar A1, TB6612FNG...) et des chiffres pr\u00e9cis (tensions, fr\u00e9quences, dimensions, tol\u00e9rances). 4) A\u00e8re le texte : paragraphes courts (3 \u00e0 4 lignes max), sous-titres clairs, listes \u00e0 puces, notions importantes en gras. NIVEAU EXIG\u00c9 : 600 \u00e0 900 mots au total ; 3 \u00e0 4 sections <h2> ; une <h3> quand un point m\u00e9rite d\u2019\u00eatre d\u00e9taill\u00e9 ; chaque paragraphe apporte une information nouvelle (chiffre, \u00e9tape, exemple ou conseil) ; varie les tournures et la longueur des phrases ; ne recopie jamais la consigne de l\u2019utilisateur ; avant de r\u00e9pondre, relis-toi et supprime toute r\u00e9p\u00e9tition et toute phrase creuse. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s.";
@@ -4327,16 +4352,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         step("R\u00e9daction de l\u2019article complet (passe 2/3)\u2026");
         const planHint = plan ? `\n\nPlan d\u2019ing\u00e9nieur d\u00e9j\u00e0 pr\u00e9par\u00e9 (suis-le et d\u00e9veloppe chaque point avec des d\u00e9tails concrets) :\n${JSON.stringify(plan)}` : "";
         const wikiHint = wikiFacts ? `\n\nFaits v\u00e9rifi\u00e9s \u00e0 exploiter dans l\u2019article (sans jamais les recopier mot pour mot) :\n${wikiFacts}` : "";
-        let article = normalizeAiArticle(await mistralChatJson(apiKey, [
+        let article = normalizeAiArticle(await mistralChatAnyModel(apiKey, [
           { role: "system", content: AI_WRITER_SYSTEM },
           { role: "user", content: `Sujet \u00e0 traiter : \u00ab ${subject} \u00bb.${planHint}${wikiHint}\nR\u00e9ponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni apr\u00e8s) contenant exactement ces 4 champs :\n{"titre": "titre accrocheur et pr\u00e9cis (70 caract\u00e8res max)", "resume": "un r\u00e9sum\u00e9 court de 2 phrases pour pr\u00e9senter l\u2019article sur la page d\u2019accueil du blog", "tags": ["mot-cle-1", "mot-cle-2", "mot-cle-3"], "contenu_html": "l\u2019article complet mis en page uniquement avec les balises HTML suivantes : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.7, 4000));
+        ], 0.7, 4000, AI_WRITER_MODELS));
         try {
           step("Relecture critique et corrections (passe 3/3)\u2026");
-          const reviewed = normalizeAiArticle(await mistralChatJson(apiKey, [
+          const reviewed = normalizeAiArticle(await mistralChatAnyModel(apiKey, [
             { role: "system", content: AI_CRITIC_SYSTEM },
             { role: "user", content: `Article \u00e0 contr\u00f4ler :\nTitre : ${article.titre || ""}\nR\u00e9sum\u00e9 : ${article.sujet || ""}\nArticle :\n${article.texte || article.contenu_html || ""}\n\nRenvoie la version finale corrig\u00e9e de l\u2019article, exactement au format JSON : {"titre": "titre final", "resume": "r\u00e9sum\u00e9 final de 2 phrases", "tags": ["tags finaux"], "contenu_html": "l\u2019article final mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-          ], 0.4, 4000));
+          ], 0.4, 4000, AI_WRITER_MODELS));
           if (reviewed.texte && reviewed.texte.trim().length > 40) article = reviewed;
         } catch (_) {}
         return article;
@@ -4375,7 +4400,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const detail = text.includes(" : ") ? text.split(" : ").slice(1).join(" : ") : "";
         const withDetail = detail ? ` (Mistral r\u00e9pond : ${detail})` : "";
         if (/HTTP 401/.test(text)) return `cl\u00e9 API invalide : recopiez-la enti\u00e8rement depuis API Keys avec le bouton Copier${withDetail}`;
-        if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : validez votre compte ou votre plan sur console.mistral.ai${withDetail}`;
+        if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le Mistral accessible avec cette cl\u00e9, v\u00e9rifiez votre abonnement sur console.mistral.ai${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e par Mistral : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) return "quota de l\u2019API atteint, r\u00e9essayez dans quelques minutes";
         if (/HTTP 5\d\d/.test(text)) return "service Mistral momentan\u00e9ment indisponible";
@@ -4395,10 +4420,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       }
 
       async function callMistralRevise(apiKey, draft, instruction) {
-        const parsed = await mistralChatJson(apiKey, [
+        const parsed = await mistralChatAnyModel(apiKey, [
           { role: "system", content: "Tu es le r\u00e9dacteur technique officiel du blog du CROF, un club de robotique. Tu r\u00e9vises un article existant en suivant la demande de modification, en gardant le style technique, concret et a\u00e9r\u00e9 (paragraphes courts, sous-titres, listes, gras), sans te r\u00e9p\u00e9ter et sans recopier la demande. Si la demande demande de d\u00e9tailler ou d\u2019allonger, d\u00e9veloppe avec du mat\u00e9riel r\u00e9el et des chiffres pr\u00e9cis. R\u00e9ponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni apr\u00e8s." },
           { role: "user", content: `Article actuel :\nTitre : ${draft.titre}\nR\u00e9sum\u00e9 : ${draft.sujet}\nArticle :\n${draft.texte}\n\nDemande de modification : \u00ab ${instruction} \u00bb.\nRenvoie l\u2019article r\u00e9vis\u00e9 exactement au format JSON :\n{"titre": "titre r\u00e9vis\u00e9", "resume": "r\u00e9sum\u00e9 r\u00e9vis\u00e9 de 2 phrases", "tags": ["tags mis \u00e0 jour"], "contenu_html": "l\u2019article r\u00e9vis\u00e9 mis en page uniquement avec : <h2>, <h3>, <p>, <ul>, <li>, <strong>, <code>, <blockquote>"}` }
-        ], 0.5, 4000);
+        ], 0.5, 4000, AI_WRITER_MODELS);
         if (parsed.contenu_html) parsed.texte = aiHtmlToText(parsed.contenu_html);
         if (parsed.resume && !parsed.sujet) parsed.sujet = parsed.resume;
         return parsed;
