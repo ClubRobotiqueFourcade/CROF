@@ -3964,9 +3964,27 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return text.replace(AI_INSTRUCTION_RE, "").trim() || text;
       }
 
+      const aiStripQuotes = (text) => String(text || "").replace(/^[\s'\u2019"\u00ab\u00bb\u201c\u201d(-]+/, "").replace(/[\s'\u2019"\u00ab\u00bb\u201c\u201d]+$/, "").trim();
+
+      const AI_VOWEL_RE = /^[a\u00e0\u00e2e\u00e9\u00e8\u00ea\u00ebi\u00ee\u00efo\u00f4u\u00f9\u00fb\u0153]/i;
+
+      const aiDe = (phrase) => {
+        const p = String(phrase || "").trim();
+        const lower = p.toLowerCase();
+        if (/^les\b/.test(lower)) return `des ${p.slice(4).trim()}`;
+        if (/^le\b/.test(lower)) return `du ${p.slice(3).trim()}`;
+        if (/^la\b/.test(lower)) return `de la ${p.slice(3).trim()}`;
+        if (/^l['\u2019]/.test(lower)) return `de l\u2019${p.slice(2).trim()}`;
+        if (/^(un\b|une\b|du\b|des\b)/.test(lower)) return `de ${p}`;
+        if (AI_VOWEL_RE.test(p)) return `d\u2019${p}`;
+        return `de ${p}`;
+      };
+
+      const aiIsQuestion = (phrase) => /^(comment|pourquoi|quand|quel\w*|est-ce|ce\s+que)/i.test(String(phrase || "").trim());
+
       function splitAiAspects(subject) {
         const parts = subject.split(/[:;]\s*|\s+\u2014\s+|\s+-\s+/).flatMap((part) => part.split(/\s*,\s+/))
-          .map((p) => p.replace(AI_INSTRUCTION_RE, "").trim().replace(/^[\u00ab\u00bb'\s]+|[\u00ab\u00bb\s.!?]+$/g, "").trim())
+          .map((p) => aiStripQuotes(p.replace(AI_INSTRUCTION_RE, "")))
           .filter((p) => p.length >= 8);
         const aspects = [];
         const seenWordSets = [];
@@ -4004,8 +4022,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
         const cleanTopic = String(topic || "").replace(/\s+/g, " ").trim();
         const subject = extractAiSubject(cleanTopic);
-        const aspects = splitAiAspects(subject);
-        const mainAspect = aspects[0] || cleanTopic.replace(/[.!?]+$/, "");
+        const aspects = splitAiAspects(subject).map((a) => aiStripQuotes(extractAiSubject(a))).filter(Boolean);
+        const mainAspect = aspects[0] || aiStripQuotes(cleanTopic.replace(/[.!?]+$/, ""));
         const secondaryAspects = aspects.slice(1);
 
         let titleBase = mainAspect.replace(/[.!?]+$/, "");
@@ -4013,8 +4031,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const titre = capFirst(titleBase);
 
         const sujetBase = secondaryAspects[0]
-          ? `${capFirst(secondaryAspects[0])} : un point cl\u00e9 de ${lcFirst(mainAspect)}`
-          : `Le club revient sur ${lcFirst(mainAspect)}`;
+          ? `${capFirst(secondaryAspects[0])} : un point cl\u00e9 ${aiDe(mainAspect)}`
+          : `Le club revient sur un sujet de fond : ${mainAspect}`;
         const sujet = `${sujetBase.replace(/[.!?]*$/, "")}.`.slice(0, 150);
 
         const paragraphs = [];
@@ -4028,13 +4046,25 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         };
         const openerHash = [...aiSentenceKey(subject)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
         const openers = [
-          `Cette semaine, le club met en avant ${lcFirst(mainAspect)} : un sujet qui nourrit les discussions et les s\u00e9ances du moment.`,
-          `Au CROF, ${lcFirst(mainAspect)} occupe l\u2019actualit\u00e9 de la p\u00e9riode : entre deux s\u00e9ances, le sujet revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
-          `Nouvelle page dans la vie du club : ${lcFirst(mainAspect)} passe au centre des ateliers et des \u00e9changes.`
+          `Cette semaine, le club met en avant un th\u00e8me de fond : ${mainAspect}. Les discussions et les s\u00e9ances s\u2019en nourrissent.`,
+          `Au CROF, un sujet occupe l\u2019actualit\u00e9 de la p\u00e9riode : ${mainAspect}. Entre deux s\u00e9ances, il revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
+          `Nouvelle page dans la vie du club : ${mainAspect} passe au centre des ateliers et des \u00e9changes.`
         ];
         pushParagraph(openers[openerHash % openers.length]);
-        if (secondaryAspects[0]) pushParagraph(`${capFirst(secondaryAspects[0])} joue un r\u00f4le central dans cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
-        if (secondaryAspects[1]) pushParagraph(`Au fil des ateliers, ${lcFirst(secondaryAspects[1])} devient naturellement un r\u00e9flexe : le meilleur terrain d\u2019entra\u00eenement reste le local, s\u00e9ance apr\u00e8s s\u00e9ance.`);
+        if (secondaryAspects[0]) {
+          if (aiIsQuestion(secondaryAspects[0])) {
+            pushParagraph(`Une question revient souvent au local : ${aiStripQuotes(secondaryAspects[0])}. Les s\u00e9ances servent justement \u00e0 y r\u00e9pondre, essai apr\u00e8s essai.`);
+          } else {
+            pushParagraph(`${capFirst(secondaryAspects[0])} est au c\u0153ur de cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
+          }
+        }
+        if (secondaryAspects[1]) {
+          if (aiIsQuestion(secondaryAspects[1])) {
+            pushParagraph(`Autre piste de r\u00e9flexion : ${aiStripQuotes(secondaryAspects[1])}. Le meilleur terrain d\u2019exploration reste le local, s\u00e9ance apr\u00e8s s\u00e9ance.`);
+          } else {
+            pushParagraph(`Au fil des ateliers, tout cela devient naturellement un r\u00e9flexe \u2014 notamment ${aiStripQuotes(secondaryAspects[1])} \u2014 et le meilleur endroit pour le travailler reste le local.`);
+          }
+        }
         pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
         pushParagraph(aiCategoryParagraph(aspects.join(" ") || cleanTopic));
@@ -4297,10 +4327,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           cmds.push(`0.106 0.063 0.208 rg 0 ${pageH - headerH} ${pageW} ${headerH} re f`);
           cmds.push(`BT /F1 13 Tf 1 1 1 rg 1 0 0 1 ${marginX} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize("CROF \u00b7 Club Robotique Fourcade"))}) Tj ET`);
           cmds.push(`BT /F3 9 Tf 0.545 0.827 0.933 rg 1 0 0 1 ${pageW - marginX - 76} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize(getLocalToday()))}) Tj ET`);
+          cmds.push(`0.133 0.827 0.933 RG 2.4 w 0 ${pageH - headerH} m ${pageW} ${pageH - headerH} l S 0 0 0 RG`);
           if (pageIndex === 0 && imageBytes) {
             const imgX = marginX + (pageW - 2 * marginX - imageDrawW) / 2;
             const imgY = contentTop - imageDrawH;
+            cmds.push(`0.90 0.90 0.93 rg ${imgX + 5} ${imgY - 5} ${imageDrawW} ${imageDrawH} re f 0 0 0 rg`);
             cmds.push(`q ${imageDrawW.toFixed(1)} 0 0 ${imageDrawH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im0 Do Q`);
+            cmds.push(`0.106 0.063 0.208 RG 1.2 w ${imgX} ${imgY} ${imageDrawW} ${imageDrawH} re S 0 0 0 RG`);
           }
           for (const item of pageLineItems) {
             cmds.push(`${item.color} rg BT /${item.font} ${item.size} Tf 1 0 0 1 ${marginX} ${item.y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
@@ -4362,13 +4395,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return new File(chunks, "article-ia.pdf", { type: "application/pdf" });
       }
 
-      function makeAiCoverFile(title, photoImg) {
-        return new Promise((resolve) => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 1200;
-          canvas.height = 630;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) { resolve(null); return; }
+      function makeAiCoverCanvas(title, photoImg) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200;
+        canvas.height = 630;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
           if (photoImg) {
             ctx.filter = "saturate(1.15) contrast(1.06) brightness(1.02)";
             const photoRatio = photoImg.width / photoImg.height;
@@ -4424,6 +4456,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             }
           }
           if (line && lineY <= 550) ctx.fillText(line, 70, lineY);
+          return canvas;
+      }
+
+      function makeAiCoverFile(title, photoImg) {
+        return new Promise((resolve) => {
+          const canvas = makeAiCoverCanvas(title, photoImg);
+          if (!canvas) { resolve(null); return; }
           canvas.toBlob((blob) => {
             resolve(blob ? new File([blob], "annonce-ia.png", { type: "image/png" }) : null);
           }, "image/png");
@@ -4508,7 +4547,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             renderActuPreview();
           }
           setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
-          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, coverPhoto);
+          const aiPdfFile = buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, coverPhoto));
           if (aiPdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {
