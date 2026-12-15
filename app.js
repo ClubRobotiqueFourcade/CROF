@@ -3943,8 +3943,16 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
 
       const GEMINI_KEY_STORAGE = "crof_gemini_api_key";
       const sanitizeAiKey = (value) => String(value || "").replace(/[\s"']+/g, "");
+      const extractGeminiKey = (raw) => {
+        const clean = sanitizeAiKey(raw);
+        const exact = clean.match(/AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/);
+        if (exact) return exact[0];
+        const loose = clean.match(/AIza[0-9A-Za-z_-]{35}/);
+        return loose ? loose[0] : clean;
+      };
       const aiKeyStatus = document.getElementById("ai-key-status");
       const btnAiKeyTest = document.getElementById("btn-ai-key-test");
+      const btnAiKeyClear = document.getElementById("btn-ai-key-clear");
       const aiProvider = () => "gemini";
       const AI_STATUS_CLEAR_MS = 5000;
       const autoClearStatus = (el, kind, message) => {
@@ -3980,12 +3988,20 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           try { localStorage.setItem(GEMINI_KEY_STORAGE, sanitizeAiKey(aiKeyInput.value)); } catch (_) {}
           renderAiKeyStatus();
         });
+        aiKeyInput.addEventListener("paste", (event) => {
+          const pasted = sanitizeAiKey(String(event.clipboardData?.getData("text") || ""));
+          if (!pasted) return;
+          event.preventDefault();
+          aiKeyInput.value = extractGeminiKey(pasted);
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, aiKeyInput.value); } catch (_) {}
+          renderAiKeyStatus();
+        });
         aiKeyInput.addEventListener("input", renderAiKeyStatus);
         renderAiKeyStatus();
       }
       if (btnAiKeyTest) {
         btnAiKeyTest.addEventListener("click", async () => {
-          const key = sanitizeAiKey(aiKeyInput?.value);
+          const key = extractGeminiKey(aiKeyInput?.value);
           if (!key) {
             autoClearStatus(aiKeyStatus, "err", "\u26a0\ufe0f Collez d\u2019abord votre cl\u00e9 dans le champ ci-dessus.");
             return;
@@ -3994,8 +4010,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             autoClearStatus(aiKeyStatus, "err", `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`);
             return;
           }
+          if (!/^AIza/.test(key)) {
+            autoClearStatus(aiKeyStatus, "err", `\u274c Ce texte (${key.slice(0, 4)}\u2026${key.slice(-4)}, ${key.length} caract\u00e8res) n\u2019est pas une cl\u00e9 Gemini : elle doit commencer par \u00ab AIza \u00bb. Effacez le champ avec \u00ab Effacer \u00bb, puis recopiez la cl\u00e9 depuis aistudio.google.com/apikey avec le bouton Copier.`);
+            return;
+          }
           btnAiKeyTest.disabled = true;
-          autoClearStatus(aiKeyStatus, "", "Test de la cl\u00e9 aupr\u00e8s de Gemini\u2026");
+          autoClearStatus(aiKeyStatus, "", `Test de la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} aupr\u00e8s de Gemini\u2026`);
           let listedCount = 0;
           try {
               const geminiIds = await geminiModelList(key);
@@ -4017,14 +4037,24 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
                 if (probeFatal) throw probeFatal;
                 throw probeErrors.find((probeError) => !/HTTP 404|not found/i.test(String(probeError?.message))) || probeErrors[0] || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
               }
-              try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); } catch (_) {}
-              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 Gemini valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)).`);
+              try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)). Enregistr\u00e9e sur cet appareil.`);
           } catch (error) {
             const reason = aiFriendlyError(error?.message || error);
-            autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 : ${reason}. Recr\u00e9ez une cl\u00e9 sur aistudio.google.com/apikey et recollez-la.`);
+            autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l\u2019ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
           }
           btnAiKeyTest.disabled = false;
         });
+      }
+      if (btnAiKeyClear) {
+        btnAiKeyClear.onclick = () => {
+          if (aiKeyInput) aiKeyInput.value = "";
+          try { localStorage.removeItem(GEMINI_KEY_STORAGE); localStorage.removeItem(GEMINI_MODEL_STORAGE); } catch (_) {}
+          if (aiKeyStatus) {
+            aiKeyStatus.className = "field-hint";
+            aiKeyStatus.textContent = "Champ et ancienne cl\u00e9 effac\u00e9s : collez la nouvelle cl\u00e9 (Ctrl+V) puis cliquez \u00ab Tester la cl\u00e9 \u00bb.";
+          }
+        };
       }
 
       const setAiStatus = (message, kind = "") => {
