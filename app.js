@@ -4449,7 +4449,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         return article;
       }
 
-      const aiFixFrenchLine = (line) => String(line || "")
+      const aiFixFrenchLine = (line) => String(line || "").normalize("NFC")
+        .replace(/\u00AD/g, "")
+        .replace(/[\u200B\u200C\u200D\u2060\uFEFF\u180E]/g, " ")
         .replace(/[ \t]{2,}/g, " ")
         .replace(/\s+([,;.])/g, "$1")
         .replace(/([:;!?])(?=[A-Za-z\u00C0-\u017F])/g, "$1 ")
@@ -4750,7 +4752,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         .replace(/[\u201C\u201D]/g, '"')
         .replace(/[\u2013\u2014]/g, "-")
         .replace(/\u2026/g, "...")
-        .replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g, " ")
+        .replace(/\u00AD/g, "")
+        .replace(/[\p{Zs}\u200B\u200C\u200D\u2060\uFEFF\u180E]/gu, " ")
         .replace(/[^\n\r\t\x20-\x7E\xA1-\xFF]/g, "");
 
       const aiPdfEscape = (text) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
