@@ -3947,6 +3947,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         const clean = sanitizeAiKey(raw);
         const exact = clean.match(/AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/);
         if (exact) return exact[0];
+        const aq = clean.match(/AQ\.Ab[0-9A-Za-z_.-]+/);
+        if (aq) return aq[0].length > 53 ? aq[0].slice(0, 53) : aq[0];
         const loose = clean.match(/AIza[0-9A-Za-z_-]{35}/);
         return loose ? loose[0] : clean;
       };
@@ -4010,8 +4012,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             autoClearStatus(aiKeyStatus, "err", `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`);
             return;
           }
-          if (!/^AIza/.test(key)) {
-            autoClearStatus(aiKeyStatus, "err", `\u274c Ce texte (${key.slice(0, 4)}\u2026${key.slice(-4)}, ${key.length} caract\u00e8res) n\u2019est pas une cl\u00e9 Gemini : elle doit commencer par \u00ab AIza \u00bb. Effacez le champ avec \u00ab Effacer \u00bb, puis recopiez la cl\u00e9 depuis aistudio.google.com/apikey avec le bouton Copier.`);
+          if (!/^AIza/.test(key) && !/^AQ\.Ab/.test(key)) {
+            autoClearStatus(aiKeyStatus, "err", `\u274c Ce texte (${key.slice(0, 6)}\u2026${key.slice(-4)}, ${key.length} caract\u00e8res) n\u2019est pas une cl\u00e9 Gemini : elle doit commencer par \u00ab AIza \u00bb (ancien format) ou \u00ab AQ.Ab \u00bb (nouveau format Google). Effacez le champ avec \u00ab Effacer \u00bb, puis recopiez la cl\u00e9 depuis aistudio.google.com/apikey avec le bouton Copier.`);
             return;
           }
           btnAiKeyTest.disabled = true;
