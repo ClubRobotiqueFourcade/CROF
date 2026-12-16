@@ -575,6 +575,24 @@
       };
       document.getElementById("btn-close-admin-help").onclick = closeAdminHelp;
 
+      const editHelpPanel = document.getElementById("edit-help-panel");
+      const closeEditHelp = () => {
+        if (!editHelpPanel) return;
+        editHelpPanel.classList.remove("open");
+        appShell.classList.remove("help-page-only");
+        document.getElementById("btn-edit-help").setAttribute("aria-expanded", "false");
+      };
+      document.getElementById("btn-edit-help").onclick = () => {
+        closeAnnonceHelp();
+        closeAdminHelp();
+        closeAiAssist();
+        editHelpPanel.classList.add("open");
+        appShell.classList.add("help-page-only");
+        document.getElementById("btn-edit-help").setAttribute("aria-expanded", "true");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      };
+      document.getElementById("btn-close-edit-help").onclick = closeEditHelp;
+
       const aiPanel = document.getElementById("ai-assist-panel");
       const aiTopicInput = document.getElementById("ai-topic");
       const aiGenerateButton = document.getElementById("btn-ai-generate");
@@ -587,6 +605,7 @@
       document.getElementById("btn-ai-assist").onclick = () => {
         closeAnnonceHelp();
         closeAdminHelp();
+        closeEditHelp();
         aiPanel.classList.add("open");
         appShell.classList.add("help-page-only");
         document.getElementById("btn-ai-assist").setAttribute("aria-expanded", "true");
