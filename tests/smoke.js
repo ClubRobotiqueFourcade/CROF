@@ -50,6 +50,35 @@ setTimeout(() => {
   const feed = document.querySelectorAll("article.post").length;
   const sideCards = document.querySelectorAll(".side-blog-card").length;
   console.log("cartes annonce rendues:", feed, "| cartes laterales:", sideCards);
-  console.log("SMOKE " + (fatal.length === 0 ? "OK" : "ERREURS"));
-  process.exit(fatal.length === 0 ? 0 : 1);
+
+  const featureFailures = [];
+  const badge = document.getElementById("side-new-posts-badge");
+  if (!badge) featureFailures.push("badge #side-new-posts-badge absent");
+  else if (!badge.hidden) featureFailures.push("badge visible au demarrage (attendu: cache)");
+  for (const id of ["btn-export-posts", "btn-import-posts", "save-status", "btn-install-app"]) {
+    if (!document.getElementById(id)) featureFailures.push("#" + id + " absent");
+  }
+  try {
+    const blogsToggle = document.querySelector('[data-acc-target="acc-blogs"]');
+    if (blogsToggle) blogsToggle.click();
+    if (!window.localStorage.getItem("crf_last_seen_posts_v1")) featureFailures.push("clic Annonces ne marque pas vu (crf_last_seen_posts_v1 absent)");
+    if (!badge || !badge.hidden) featureFailures.push("badge non masque apres clic Annonces");
+  } catch (e) {
+    featureFailures.push("clic accordeon Annonces: " + (e && e.message));
+  }
+  try {
+    const exportBtn = document.getElementById("btn-export-posts");
+    if (exportBtn) exportBtn.click();
+    const status = document.getElementById("save-status");
+    if (!status || !/Sauvegarde t\u00e9l\u00e9charg\u00e9e|Sauvegarde téléchargée/.test(status.textContent)) {
+      featureFailures.push("export sans message de confirmation: " + (status ? status.textContent : "null"));
+    }
+  } catch (e) {
+    featureFailures.push("clic export: " + (e && e.message));
+  }
+  console.log("FONCTIONNALITES (" + featureFailures.length + " problemes):");
+  featureFailures.forEach((e) => console.log("  - " + e));
+
+  console.log("SMOKE " + (fatal.length === 0 && featureFailures.length === 0 ? "OK" : "ERREURS"));
+  process.exit(fatal.length === 0 && featureFailures.length === 0 ? 0 : 1);
 }, 1500);
