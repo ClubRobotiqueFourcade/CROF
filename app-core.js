@@ -288,6 +288,7 @@
       draftTags: new Set(),
       tagDeletionMode: false,
       poolDeletionMode: false,
+      expandedPosts: new Set(),
       tagsToDelete: new Set(),
       hiddenFilterTags: new Set(),
       customTagPool: new Set(),
