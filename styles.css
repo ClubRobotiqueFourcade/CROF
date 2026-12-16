@@ -1,18 +1,18 @@
     :root {
-      --bg-base: #04020b;
+      --bg-base: #0a0208;
       --violet-glow: 1;
       --font-scale: 1;
-      --card: rgba(17, 10, 36, 0.84);
-      --card-elev: rgba(25, 15, 54, 0.92);
-      --card-hover: rgba(36, 21, 76, 0.95);
-      --border: rgba(192, 132, 252, 0.26);
-      --border-strong: rgba(216, 180, 254, 0.65);
+      --card: rgba(16, 5, 12, 0.9);
+      --card-elev: rgba(24, 8, 18, 0.95);
+      --card-hover: rgba(34, 12, 26, 0.95);
+      --border: rgba(255, 143, 191, 0.22);
+      --border-strong: rgba(255, 182, 214, 0.6);
       --text: #f8fafc;
       --muted: #ffdff0;
       --dim: #e089bb;
       --accent: #ff2e88;
       --accent-bright: #ffeef6;
-      --accent-soft: rgba(168, 85, 247, 0.18);
+      --accent-soft: rgba(255, 46, 136, 0.16);
       --ok: #4ade80;
       --err: #f87171;
       --radius: 16px;
@@ -709,7 +709,7 @@
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.08;
-      background: linear-gradient(95deg, #ffffff 0%, #ffebf5 34%, #ffb35c 68%, #ff9de0 100%);
+      background: linear-gradient(95deg, #ffffff 0%, #ffe1f0 34%, #ff1493 66%, #ff8c00 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       filter:
@@ -1691,7 +1691,7 @@
 
     .btn-grad {
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: linear-gradient(135deg, #b81a66, #ff9de0, #ffb35c);
+      background: linear-gradient(135deg, #ff1493, #ff5f6d 45%, #ff8c00);
       color: #ffffff;
       font-weight: 700;
     }
@@ -2270,9 +2270,9 @@
 
 /* ===== Thèmes : palette complète appliquée à toute l'interface ===== */
 html[data-theme="violet"]{
- --bg-base:#140410;--card:rgba(43,10,30,.9);--card-elev:rgba(56,14,40,.96);--card-hover:rgba(74,20,52,.96);
- --border:rgba(255,157,224,.26);--border-strong:rgba(255,201,226,.65);
- --text:#f8fafc;--muted:#ffdff0;--dim:#e089bb;--accent:#ff2e88;--accent-bright:#ffeef6;--accent-soft:rgba(255,46,136,.18)
+ --bg-base:#0a0208;--card:rgba(16,5,12,.9);--card-elev:rgba(24,8,18,.95);--card-hover:rgba(34,12,26,.95);
+ --border:rgba(255,143,191,.22);--border-strong:rgba(255,182,214,.6);
+ --text:#f8fafc;--muted:#ffdff0;--dim:#e089bb;--accent:#ff2e88;--accent-bright:#ffeef6;--accent-soft:rgba(255,46,136,.16)
 }
 html[data-theme="blue"]{
  --bg-base:#06101f;--card:rgba(10,25,48,.94);--card-elev:rgba(15,35,65,.97);--card-hover:rgba(23,51,88,.98);
@@ -2287,7 +2287,7 @@ html[data-theme="light"]{
  --ok:#15803d;--err:#b91c1c
 }
 html[data-theme="violet"] body,html[data-theme="blue"] body,html[data-theme="light"] body{background-color:var(--bg-base);color:var(--text)}
-html[data-theme="violet"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.22),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(45,226,214,.2),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#050914,#091323 52%,#060b17)}
+html[data-theme="violet"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(255,105,180,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(138,43,226,.24),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(255,20,147,.14),transparent 78%),linear-gradient(145deg,#050208,#0e0414 52%,#070209)}
 html[data-theme="blue"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(59,130,246,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#040b16,#071526 52%,#040914)}
 html[data-theme="light"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(103,232,249,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(255,167,214,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(186,230,253,.2),transparent 78%),linear-gradient(145deg,#f8fbff,#edf4fa 52%,#f3f5fb)}
 html[data-theme="light"] .bg-grid{opacity:.12}
@@ -2353,7 +2353,7 @@ html[data-theme="blue"] #profile-post-delete-box{background:linear-gradient(150d
 .theme-choice:hover{border-color:var(--border-strong);transform:translateX(2px)}
 .theme-choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--accent-soft)}
 .theme-swatch{width:25px;height:25px;flex:0 0 25px;border-radius:8px;border:1px solid rgba(255,255,255,.28)}
-.violet-swatch{background:linear-gradient(135deg,#2b0a1e,#ff2e88,#ff7a2f)}
+.violet-swatch{background:linear-gradient(135deg,#0a0208,#ff1493,#ff8c00)}
 .blue-swatch{background:linear-gradient(135deg,#06101f,#2563eb,#22d3ee)}
 .light-swatch{background:linear-gradient(135deg,#fff,#e0e7ff,#ff8fbf)}
 .theme-choice-check{margin-left:auto;opacity:0;color:var(--accent);font-weight:900}
