@@ -531,8 +531,13 @@ async function cloudLoadPosts(latestOnly = false) {
   try {
     let cloudRows = [];
     let feedRpcAvailable = true;
-    const pageSize = 1000;
+    // Le RPC get_posts_page plafonne chaque page a 20 lignes (least(p_limit, 20)) :
+    // demander plus ne sert a rien et une page incomplete est normale. Il faut donc
+    // boucler par pages de 20 jusqu'a recevoir une page non pleine pour tout charger.
+    const pageSize = 20;
+    const maxPages = 500;
     let offset = 0;
+    let pagesFetched = 0;
     do {
       const { data: page, error: pageError } = await supabaseClient.rpc("get_posts_page", {
         p_offset: latestOnly ? 0 : offset,
@@ -550,22 +555,31 @@ async function cloudLoadPosts(latestOnly = false) {
       }
       const rows = page || [];
       cloudRows.push(...rows);
-      if (latestOnly || rows.length < pageSize) break;
+      pagesFetched += 1;
+      if (latestOnly || rows.length < pageSize || pagesFetched >= maxPages) break;
       offset += rows.length;
     } while (true);
 
     if (!feedRpcAvailable) {
-      let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
-      if (latestOnly && cloudLastCreatedAt) {
-        postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
-      } else if (latestOnly) {
-        postsQuery = postsQuery.order("created_at", { ascending: false }).limit(1000);
-      } else {
-        postsQuery = postsQuery.order("created_at", { ascending: true });
+      const fallbackPageSize = 1000;
+      let fallbackOffset = 0;
+      while (true) {
+        let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
+        if (latestOnly && cloudLastCreatedAt) {
+          postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
+        } else if (latestOnly) {
+          postsQuery = postsQuery.order("created_at", { ascending: false }).limit(fallbackPageSize);
+        } else {
+          postsQuery = postsQuery.order("created_at", { ascending: true })
+            .range(fallbackOffset, fallbackOffset + fallbackPageSize - 1);
+        }
+        const { data, error } = await postsQuery;
+        if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
+        const rows = data || [];
+        cloudRows.push(...rows);
+        if (latestOnly || rows.length < fallbackPageSize) break;
+        fallbackOffset += rows.length;
       }
-      const { data, error } = await postsQuery;
-      if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
-      cloudRows = data || [];
     }
     if (!cloudRows.length) {
       if (!latestOnly) scheduleCloudPostsSync(POSTS.map((post) => post.id));
