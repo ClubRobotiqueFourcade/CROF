@@ -30,10 +30,13 @@ function syntaxCheckFile(file) {
   else ok("syntaxe " + file);
 }
 
-try {
-  syntaxCheckFile("app.js");
-} catch (error) {
-  fail("app.js illisible : " + error.message);
+const appChunks = ["app-shared.js", "app-boot.js", "app-core.js", "app-admin.js", "app-cards.js", "app-sidebar.js", "app-feed.js", "app-ui.js"];
+for (const chunk of appChunks) {
+  try {
+    syntaxCheckFile(chunk);
+  } catch (error) {
+    fail(chunk + " illisible : " + error.message);
+  }
 }
 
 try {
@@ -53,8 +56,9 @@ try {
   if (dupes.length) fail("IDs dupliques dans index.html : " + [...new Set(dupes)].join(", "));
   else ok("aucun ID duplique dans index.html");
 
-  if (!/app\.js\?v=/.test(html)) fail("index.html ne reference pas app.js avec ?v= (purge de cache perdue)");
-  else ok("cache-busting app.js?v= present");
+  const missingCache = appChunks.filter((chunk) => !html.includes(chunk + "?v="));
+  if (missingCache.length) fail("index.html ne reference pas avec ?v= : " + missingCache.join(", "));
+  else ok("cache-busting present pour les " + appChunks.length + " modules app-*.js");
 } catch (error) {
   fail("index.html/login.html illisible : " + error.message);
 }
@@ -70,7 +74,7 @@ try {
 }
 
 try {
-  const scanFiles = ["app.js", "index.html", "login.html", "styles.css"];
+  const scanFiles = [...appChunks, "index.html", "login.html", "styles.css"];
   const secretRes = [
     ["cle Google (AIza...)", /AIza[0-9A-Za-z_-]{35}/],
     ["cle Google (AQ.Ab...)", /AQ\.Ab[0-9A-Za-z_.-]{40,}/],
