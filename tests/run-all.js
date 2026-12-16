@@ -19,6 +19,8 @@ const suite = [
       "app-cards.js",
       "app-sidebar.js",
       "app-feed.js",
+      "app-gemini.js",
+      "app-ai.js",
       "app-ui.js",
     ],
   },

@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const repoRoot = path.join(__dirname, "..", "..");
-const src = ["app-shared.js", "app-boot.js", "app-core.js", "app-admin.js", "app-cards.js", "app-sidebar.js", "app-feed.js", "app-ui.js"]
+const src = ["app-shared.js", "app-boot.js", "app-core.js", "app-admin.js", "app-cards.js", "app-sidebar.js", "app-feed.js", "app-gemini.js", "app-ai.js", "app-ui.js"]
   .map((f) => fs.readFileSync(path.join(repoRoot, f), "utf8")).join("\n");
 
 let fails = 0;
