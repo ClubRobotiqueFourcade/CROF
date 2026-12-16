@@ -72,7 +72,6 @@
       }
       sessionStorage.setItem(SESSION_KEY, pseudo);
       sessionStorage.setItem(LOGIN_OK_KEY, "1");
-      sessionStorage.setItem("crof_auth_user_id_v1", user.id);
       try {
         localStorage.setItem("crf_profil_v1_unknown", JSON.stringify({ name: pseudo }));
         localStorage.setItem("crf_profile_registration_pending_v1", pseudo.trim().toLowerCase());
@@ -135,7 +134,6 @@
     // On ferme l'ancienne session pour laisser l'utilisateur choisir son compte.
     (async () => {
       sessionStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem("crof_auth_user_id_v1");
       sessionStorage.removeItem(LOGIN_OK_KEY);
       const form = document.getElementById("login-form");
       const buttons = form.querySelectorAll("button");
