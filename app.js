@@ -4046,7 +4046,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             const reason = aiFriendlyError(rawText);
             if (/HTTP 429/.test(rawText)) {
               try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
-              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google : quota momentan\u00e9ment atteint (plan gratuit). Attendez une minute puis lancez votre g\u00e9n\u00e9ration, elle fonctionnera. Cl\u00e9 enregistr\u00e9e sur cet appareil.`);
+              autoClearStatus(aiKeyStatus, "ok", /limit: 0/i.test(rawText)
+                ? `⚠️ Clé ${key.slice(0, 6)}…${key.slice(-4)} acceptée par Google MAIS aucun quota gratuit n’est activé sur ce projet (limit: 0, problème connu avec les nouvelles clés AQ) : essayez de créer la clé depuis une autre adresse Google, ou liez un compte de facturation. Clé enregistrée sur cet appareil.`
+                : `✅ Clé ${key.slice(0, 6)}…${key.slice(-4)} acceptée par Google : quota momentanément atteint (plan gratuit). Attendez une minute puis lancez votre génération, elle fonctionnera. Clé enregistrée sur cet appareil.`);
             } else if (/API key not valid/i.test(rawText)) {
               autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l\u2019ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
             } else {
@@ -4597,7 +4599,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le IA accessible avec cette cl\u00e9, v\u00e9rifiez-la sur aistudio.google.com/apikey${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) {
-          if (/PerDay|limit: 0/i.test(text)) return `quota journalier du plan gratuit épuisé : le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique), ou créez une clé gratuite dans un NOUVEAU projet sur aistudio.google.com/apikey (le quota est partagé par projet, pas par clé)${withDetail}`;
+          if (/limit: 0/i.test(text)) return `Google n’a activé aucun quota gratuit sur ce projet (limit: 0, connu avec les nouvelles clés AQ) : essayez une autre adresse Google pour créer la clé, ou liez un compte de facturation${withDetail}`;
+          if (/PerDay/i.test(text)) return `quota journalier du plan gratuit épuisé : le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique), ou créez une clé gratuite dans un NOUVEAU projet sur aistudio.google.com/apikey (le quota est partagé par projet, pas par clé)${withDetail}`;
           return `quota de l\u2019API momentan\u00e9ment atteint (le plan gratuit se recharge chaque minute)${withDetail}`;
         }
         if (/HTTP 5\d\d/.test(text)) return "service IA momentan\u00e9ment indisponible";
@@ -5430,11 +5433,13 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               usedMistral = true;
             } catch (error) {
               const rawGenError = String(error?.message || error);
-              if (/HTTP 429/.test(rawGenError) && /PerDay|limit: 0/i.test(rawGenError)) {
+              if (/HTTP 429/.test(rawGenError) && (/limit: 0/i.test(rawGenError) || /PerDay/i.test(rawGenError))) {
                 stopAiTicker();
                 try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (_) {}
                 const dailyDetail = rawGenError.includes(" : ") ? rawGenError.split(" : ").slice(1).join(" : ") : "";
-                mistralError = `quota journalier du plan gratuit épuisé pour aujourd’hui (détail Google : ${dailyDetail || "non précisé"})`;
+                mistralError = /limit: 0/i.test(rawGenError)
+                  ? `Google n’a activé aucun quota gratuit sur ce projet (limit: 0, problème connu avec les nouvelles clés AQ) — ce n’est pas un épuisement : créez la clé depuis une autre adresse Google, ou liez un compte de facturation sur aistudio.google.com/apikey (détail : ${dailyDetail || "non précisé"})`
+                  : `quota journalier du plan gratuit épuisé pour aujourd’hui — le compteur se remet à zéro vers 9 h du matin en France (détail : ${dailyDetail || "non précisé"})`;
               } else if (/HTTP 429/.test(rawGenError)) {
                 stopAiTicker();
                 for (let quotaRemaining = 60; quotaRemaining > 0; quotaRemaining -= 1) {
@@ -5540,7 +5545,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           setAiStatus(usedMistral
             ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Gemini) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
             : apiKey
-              ? /journalier/i.test(mistralError || "")
+              ? /aucun quota gratuit/i.test(mistralError || "")
+                ? `Article prêt (moteur local — Google n’a activé aucun quota gratuit sur ce projet, ce n’est pas un épuisement) : créez la clé depuis une autre adresse Google, ou liez un compte de facturation sur aistudio.google.com/apikey pour activer les quotas gratuits.`
+              : /journalier/i.test(mistralError || "")
                 ? `Article prêt (moteur local — quota journalier gratuit de l’IA épuisé, votre clé est valide). Le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique). Astuce : une nouvelle clé dans le MÊME projet partage le même quota — créez-la dans un NOUVEAU projet sur aistudio.google.com/apikey. Détail : ${mistralError}.`
                 : /quota/i.test(mistralError || "")
                 ? `Article pr\u00eat (moteur local \u2014 quota de l\u2019IA momentan\u00e9ment atteint, votre cl\u00e9 est valide) : relancez la g\u00e9n\u00e9ration dans une minute pour la r\u00e9daction IA compl\u00e8te.`
