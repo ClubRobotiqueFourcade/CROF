@@ -2133,9 +2133,9 @@
           }
           if (!installHint) return;
           if (isFirefox) {
-            installHint.innerHTML = "Firefox n'autorise pas l'installation automatique. Astuce : glisse l'ic\u00f4ne \u00e0 gauche de l'adresse (le cadenas) jusqu'au bureau, un raccourci sera cr\u00e9\u00e9. Ou bien ouvre le site avec Chrome ou Edge.";
+            installHint.innerHTML = "<strong>Firefox bloque l'installation automatique.</strong> Fais plut\u00f4t \u00e7a :<br>1. Regarde en haut, tout \u00e0 gauche de l'adresse : il y a un petit cadenas<br>2. Clique dessus sans l\u00e2cher et glisse-le jusqu'au bureau<br>3. L\u00e2che : le raccourci avec l'ic\u00f4ne est cr\u00e9\u00e9<br>Ou ouvre le site avec Chrome ou Edge : installation en 1 clic.";
           } else {
-            installHint.innerHTML = "Ton navigateur ne propose pas l'installation automatique. Astuce : glisse l'ic\u00f4ne de l'adresse jusqu'au bureau, ou ouvre le site avec Chrome ou Edge.";
+            installHint.innerHTML = "<strong>Ce navigateur ne propose pas l'installation automatique.</strong> Fais plut\u00f4t \u00e7a :<br>1. Glisse l'ic\u00f4ne \u00e0 gauche de l'adresse jusqu'au bureau : le raccourci est cr\u00e9\u00e9<br>Ou ouvre le site avec Chrome ou Edge : installation en 1 clic.";
           }
         });
         window.addEventListener("appinstalled", () => {
