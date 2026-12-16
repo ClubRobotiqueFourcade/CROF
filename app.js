@@ -4597,7 +4597,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le IA accessible avec cette cl\u00e9, v\u00e9rifiez-la sur aistudio.google.com/apikey${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) {
-          if (/PerDay|limit: 0/i.test(text)) return "quota journalier du plan gratuit \u00e9puis\u00e9 : r\u00e9essayez demain, ou cr\u00e9ez une nouvelle cl\u00e9 gratuite sur aistudio.google.com/apikey";
+          if (/PerDay|limit: 0/i.test(text)) return `quota journalier du plan gratuit épuisé : le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique), ou créez une clé gratuite dans un NOUVEAU projet sur aistudio.google.com/apikey (le quota est partagé par projet, pas par clé)${withDetail}`;
           return `quota de l\u2019API momentan\u00e9ment atteint (le plan gratuit se recharge chaque minute)${withDetail}`;
         }
         if (/HTTP 5\d\d/.test(text)) return "service IA momentan\u00e9ment indisponible";
@@ -5433,7 +5433,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               if (/HTTP 429/.test(rawGenError) && /PerDay|limit: 0/i.test(rawGenError)) {
                 stopAiTicker();
                 try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (_) {}
-                mistralError = "quota journalier du plan gratuit épuisé pour aujourd\u2019hui";
+                const dailyDetail = rawGenError.includes(" : ") ? rawGenError.split(" : ").slice(1).join(" : ") : "";
+                mistralError = `quota journalier du plan gratuit épuisé pour aujourd’hui (détail Google : ${dailyDetail || "non précisé"})`;
               } else if (/HTTP 429/.test(rawGenError)) {
                 stopAiTicker();
                 for (let quotaRemaining = 60; quotaRemaining > 0; quotaRemaining -= 1) {
@@ -5540,7 +5541,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Gemini) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
             : apiKey
               ? /journalier/i.test(mistralError || "")
-                ? `Article pr\u00eat (moteur local \u2014 quota journalier gratuit de l\u2019IA \u00e9puis\u00e9 pour aujourd\u2019hui, votre cl\u00e9 est valide) : la r\u00e9daction IA reviendra demain, ou cr\u00e9ez une autre cl\u00e9 gratuite sur aistudio.google.com/apikey.`
+                ? `Article prêt (moteur local — quota journalier gratuit de l’IA épuisé, votre clé est valide). Le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique). Astuce : une nouvelle clé dans le MÊME projet partage le même quota — créez-la dans un NOUVEAU projet sur aistudio.google.com/apikey. Détail : ${mistralError}.`
                 : /quota/i.test(mistralError || "")
                 ? `Article pr\u00eat (moteur local \u2014 quota de l\u2019IA momentan\u00e9ment atteint, votre cl\u00e9 est valide) : relancez la g\u00e9n\u00e9ration dans une minute pour la r\u00e9daction IA compl\u00e8te.`
                 : `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
