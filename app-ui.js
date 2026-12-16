@@ -2112,18 +2112,31 @@
       let deferredInstallPrompt = null;
       const installButton = document.getElementById("btn-install-app");
       if (installButton) {
-        if (window.matchMedia("(display-mode: standalone)").matches) installButton.hidden = true;
+        const installHint = document.getElementById("install-hint");
+        const isFirefox = /Firefox\//.test(navigator.userAgent || "");
+        if (window.matchMedia("(display-mode: standalone)").matches) {
+          installButton.hidden = true;
+          if (installHint) installHint.textContent = "Le site est d\u00e9j\u00e0 install\u00e9 comme application.";
+        }
         window.addEventListener("beforeinstallprompt", (event) => {
           event.preventDefault();
           deferredInstallPrompt = event;
           installButton.hidden = false;
         });
         installButton.addEventListener("click", async () => {
-          if (!deferredInstallPrompt) return;
-          deferredInstallPrompt.prompt();
-          try { await deferredInstallPrompt.userChoice; } catch (_) {}
-          deferredInstallPrompt = null;
-          installButton.hidden = true;
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            try { await deferredInstallPrompt.userChoice; } catch (_) {}
+            deferredInstallPrompt = null;
+            installButton.hidden = true;
+            return;
+          }
+          if (!installHint) return;
+          if (isFirefox) {
+            installHint.innerHTML = "Firefox n'autorise pas l'installation automatique. Astuce : glisse l'ic\u00f4ne \u00e0 gauche de l'adresse (le cadenas) jusqu'au bureau, un raccourci sera cr\u00e9\u00e9. Ou bien ouvre le site avec Chrome ou Edge.";
+          } else {
+            installHint.innerHTML = "Ton navigateur ne propose pas l'installation automatique. Astuce : glisse l'ic\u00f4ne de l'adresse jusqu'au bureau, ou ouvre le site avec Chrome ou Edge.";
+          }
         });
         window.addEventListener("appinstalled", () => {
           deferredInstallPrompt = null;
