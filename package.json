@@ -7,6 +7,6 @@
     "test": "node tests/run-all.js"
   },
   "devDependencies": {
-    "jsdom": "^31.3.0"
+    "jsdom": "^26.1.0"
   }
 }
