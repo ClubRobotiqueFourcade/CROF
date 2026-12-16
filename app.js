@@ -1076,7 +1076,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const esc = (s) => {
       const d = document.createElement("div");
       d.textContent = String(s ?? "");
-      return d.innerHTML;
+      return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     };
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
@@ -4277,27 +4277,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             pushParagraph(`${capFirst(secondaryAspects[0])} est au c\u0153ur de cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
           }
         }
-        if (secondaryAspects[1]) {
-          if (aiIsQuestion(secondaryAspects[1])) {
-            pushParagraph(`Autre piste de r\u00e9flexion : ${aiStripQuotes(secondaryAspects[1])}. Le meilleur terrain d\u2019exploration reste le local, s\u00e9ance apr\u00e8s s\u00e9ance.`);
-          } else {
-            pushParagraph(`Au fil des ateliers, tout cela devient naturellement un r\u00e9flexe \u2014 notamment ${aiStripQuotes(secondaryAspects[1])} \u2014 et le meilleur endroit pour le travailler reste le local.`);
-          }
-        }
-        if (!aiIsQuestion(mainAspect) && paragraphs.length < 5) {
-          const explainers = [
-            `Concr\u00e8tement, c\u2019est un sujet o\u00f9 tout se touche\u00a0: un peu de m\u00e9canique, un peu d\u2019\u00e9lectronique, beaucoup d\u2019essais \u2014 et surtout l\u2019envie de comprendre comment \u00e7a marche.`,
-            `Pour bien visualiser le sujet\u00a0: il touche \u00e0 la fois \u00e0 la m\u00e9canique, \u00e0 l\u2019\u00e9lectronique et \u00e0 la programmation. Chacun y trouve son terrain de jeu, d\u00e9butant comme v\u00e9t\u00e9ran du local.`
-          ];
-          pushParagraph(explainers[openerHash % explainers.length]);
-        }
         pushParagraph("## Les r\u00e9flexes qui comptent");
         pushParagraph(aiTipsList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
-        pushParagraph("## Le mat\u00e9riel impliqu\u00e9");
-        pushParagraph(aiGearList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
-        pushParagraph(aiStepsParagraph(aspects.join(" ") || cleanTopic));
         if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
-        pushParagraph(aiCategoryParagraph(aspects.join(" ") || cleanTopic));
         pushParagraph("Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues.");
         const texte = paragraphs.join("\n\n");
 
@@ -4562,6 +4544,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         .replace(/(?<!pl|qu|el|in|ol)(?<=\p{Ll}{6})et(?=[\s,.;:!?\u00BB)]|$)/gu, " et")
         .replace(/(?<!jour)(?<=\p{Ll}{4})d(?=['\u2019]\p{Ll})/gu, " d");
 
+      const AI_MAX_TEXT_CHARS = 1200;
+
       function sanitizeAiDraft(draft, topic) {
         const fallback = draftLocalAnnouncement(topic);
         const instructionKeys = new Set(String(topic || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter((k) => k && k.length >= 20));
@@ -4587,7 +4571,23 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (instructionKeys.has(aiSentenceKey(sujet))) sujet = fallback.sujet;
         if (!titre) titre = fallback.titre;
         if (!sujet) sujet = fallback.sujet;
-        return { ...draft, titre, sujet, texte: cleanTexte || fallback.texte };
+        let finalTexte = cleanTexte || fallback.texte;
+        if (finalTexte.length > AI_MAX_TEXT_CHARS) {
+          const paras = finalTexte.split(/\n\s*\n/);
+          let kept = "";
+          for (const para of paras) {
+            const candidate = kept ? `${kept}\n\n${para}` : para;
+            if (candidate.length > AI_MAX_TEXT_CHARS) break;
+            kept = candidate;
+          }
+          if (!kept) {
+            kept = paras[0].slice(0, AI_MAX_TEXT_CHARS);
+            const lastStop = Math.max(kept.lastIndexOf(". "), kept.lastIndexOf("! "), kept.lastIndexOf("? "));
+            if (lastStop > 120) kept = kept.slice(0, lastStop + 1);
+          }
+          finalTexte = kept;
+        }
+        return { ...draft, titre, sujet, texte: finalTexte };
       }
 
       const aiFriendlyError = (message) => {
