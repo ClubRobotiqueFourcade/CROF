@@ -382,6 +382,11 @@ async function cloudReconcilePosts() {
       ? await cloudPublishPost(post)
       : await cloudUpsertPost(post);
     if (result.duplicate) {
+      const upsertResult = await cloudUpsertPost(post);
+      if (!upsertResult.ok) {
+        console.warn("Sync annonce interrompue :", upsertResult.message);
+        break;
+      }
       pendingSyncIds.delete(postId);
       persistPendingSyncIds();
       scheduleCloudPostsReload(0);
@@ -403,15 +408,9 @@ async function cloudUpsertPost(post) {
   }
   try {
     const postId = String(post.id);
-    const adminWrite = isAdminMembre();
-    const posts = supabaseClient.from("posts");
-    const { error: writeError } = adminWrite
-      ? await posts.upsert({ id: postId, data: post }, { onConflict: "id" })
-      : await posts.insert({ id: postId, data: post });
+    const { error: writeError } = await supabaseClient.from("posts")
+      .upsert({ id: postId, data: post }, { onConflict: "id" });
     if (writeError) {
-      if (!adminWrite && writeError.code === "23505") {
-        return { ok: false, duplicate: true, message: "Cette annonce vient d’être publiée depuis un autre compte." };
-      }
       console.error("Publication Supabase refusée :", writeError);
       return { ok: false, message: writeError.message || "Erreur Supabase inconnue." };
     }

@@ -1183,13 +1183,10 @@
           savePosts(false);
           fb.className = "create-feedback";
           fb.textContent = "Modification enregistrée, mise à jour en cours…";
-          let cloudResult;
-          if (isAdminMembre()) {
-            cloudResult = await cloudUpsertPost(updatedPost);
-          } else {
-            creatorEditedIds.add(String(updatedPost.id));
+          const cloudResult = await cloudUpsertPost(updatedPost);
+          if (cloudResult.ok) {
+            creatorEditedIds.delete(String(updatedPost.id));
             persistCreatorEditedIds();
-            cloudResult = { ok: true, localOnly: true };
           }
           state.editingPostId = null;
           setEditModeUi(null);
@@ -1202,13 +1199,8 @@
           if (cloudResult.ok) {
             state.highlightedPostId = updatedPost.id;
             setCreateAnnonceOpen(false);
-            if (cloudResult.localOnly) {
-              fb.textContent = "✅ Modification enregistrée sur cet appareil (visible ici ; connecte-toi en admin pour la partager sur le serveur).";
-              fb.className = "create-feedback ok";
-            } else {
-              fb.textContent = "";
-              fb.className = "create-feedback";
-            }
+            fb.textContent = "";
+            fb.className = "create-feedback";
             renderFeed();
             const target = document.querySelector(`article.post[data-id="${CSS.escape(String(updatedPost.id))}"]`);
             if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
