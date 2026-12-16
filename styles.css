@@ -1298,6 +1298,11 @@
       color: var(--dim);
     }
 
+    #install-hint {
+      font-size: 0.95rem;
+      line-height: 1.65;
+    }
+
     .field-foot {
       display: flex;
       justify-content: space-between;
