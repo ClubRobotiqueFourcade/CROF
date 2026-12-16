@@ -5442,18 +5442,24 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
                   : `quota journalier du plan gratuit épuisé pour aujourd’hui — le compteur se remet à zéro vers 9 h du matin en France (détail : ${dailyDetail || "non précisé"})`;
               } else if (/HTTP 429/.test(rawGenError)) {
                 stopAiTicker();
-                for (let quotaRemaining = 60; quotaRemaining > 0; quotaRemaining -= 1) {
-                  setAiStatus(`Quota de l\u2019IA momentan\u00e9ment atteint : nouvel essai automatique dans ${quotaRemaining} s\u2026 (votre cl\u00e9 est valide)`);
-                  await new Promise((resolve) => setTimeout(resolve, 1000));
-                }
-                setAiStatus("Nouvel essai de r\u00e9daction par l\u2019IA\u2026");
-                tickStep = startAiTicker();
-                try {
-                  draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
-                  usedMistral = true;
-                } catch (retryError) {
-                  mistralError = aiFriendlyError(retryError?.message || retryError);
-                  console.warn("IA indisponible apr\u00e8s nouvel essai, r\u00e9daction locale :", retryError);
+                for (const quotaWait of [60, 90, 120]) {
+                  const quotaTry = quotaWait === 60 ? 1 : quotaWait === 90 ? 2 : 3;
+                  for (let quotaRemaining = quotaWait; quotaRemaining > 0; quotaRemaining -= 1) {
+                    setAiStatus(`Quota de l’IA momentanément atteint : nouvel essai automatique dans ${quotaRemaining} s… (essai ${quotaTry}/3, votre clé est valide)`);
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                  }
+                  setAiStatus(`Nouvel essai de rédaction par l’IA (essai ${quotaTry}/3)…`);
+                  tickStep = startAiTicker();
+                  try {
+                    draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
+                    usedMistral = true;
+                    break;
+                  } catch (retryError) {
+                    const retryRaw = String(retryError?.message || retryError);
+                    mistralError = aiFriendlyError(retryRaw);
+                    console.warn("IA indisponible après nouvel essai, rédaction locale :", retryError);
+                    if (!/HTTP 429/.test(retryRaw) || /limit: 0|PerDay/i.test(retryRaw)) break;
+                  }
                 }
               } else {
                 mistralError = aiFriendlyError(rawGenError);
@@ -5550,10 +5556,10 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               : /journalier/i.test(mistralError || "")
                 ? `Article prêt (moteur local — quota journalier gratuit de l’IA épuisé, votre clé est valide). Le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique). Astuce : une nouvelle clé dans le MÊME projet partage le même quota — créez-la dans un NOUVEAU projet sur aistudio.google.com/apikey. Détail : ${mistralError}.`
                 : /quota/i.test(mistralError || "")
-                ? `Article pr\u00eat (moteur local \u2014 quota de l\u2019IA momentan\u00e9ment atteint, votre cl\u00e9 est valide) : relancez la g\u00e9n\u00e9ration dans une minute pour la r\u00e9daction IA compl\u00e8te.`
+                ? `Article prêt (moteur local — quota de l’IA momentanément atteint, votre clé est valide) : relancez la génération dans une minute pour la rédaction IA complète. (${mistralError})`
                 : `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
               : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Gemini gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
-          aiTopicInput.value = "";
+          if (usedMistral) aiTopicInput.value = "";
         });
       }
 
