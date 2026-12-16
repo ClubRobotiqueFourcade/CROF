@@ -2294,6 +2294,13 @@ html[data-theme="light"] .acc-toggle,html[data-theme="light"] .profile-mini-name
 html[data-theme="light"] .panel,html[data-theme="light"] .post-card,html[data-theme="light"] .member-page-card,html[data-theme="light"] .drawer{color:#172033}
 html[data-theme="light"] input,html[data-theme="light"] textarea,html[data-theme="light"] select{color:#172033;background:#fff;border-color:#cbd5e1}
 html[data-theme="light"] .field-hint{color:#64748b}
+html[data-theme="light"] .panel-title,
+html[data-theme="light"] .post-title,
+html[data-theme="light"] .post-sujet strong,
+html[data-theme="light"] .member-page-title,
+html[data-theme="light"] .side-blog-title,
+html[data-theme="light"] .acc-toggle:hover{color:#172033}
+html[data-theme="light"] .post-body{color:#1e293b}
 html[data-theme="blue"] .sidebar{background:linear-gradient(155deg,rgba(10,29,57,.98),rgba(4,13,28,.98))}
 html[data-theme="blue"] .profile-mini-box,html[data-theme="blue"] .side-link-item,html[data-theme="blue"] .side-blog-card{background:rgba(37,99,235,.09)}
 .theme-settings{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:15px;background:var(--accent-soft)}
