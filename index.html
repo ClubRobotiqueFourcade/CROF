@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261214-6" />
+  <link rel="stylesheet" href="styles.css?v=20261214-7" />
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
@@ -124,6 +124,7 @@
           <span class="acc-toggle-left">
             <span>Annonces / Historique</span>
             <span class="acc-count-badge" id="side-blogs-count">0</span>
+            <span class="new-posts-badge" id="side-new-posts-badge" hidden></span>
           </span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
@@ -251,6 +252,15 @@
             <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">&#129302;</span><div><h3 id="settings-app-title">Application</h3><p>Installe le site comme une vraie appli (ic&ocirc;ne robot sur le bureau).</p></div></div>
             <button type="button" class="theme-choice" id="btn-install-app"><span class="settings-icon" aria-hidden="true">&#11014;</span><span>Installer l'application</span></button>
             <p class="field-hint" id="install-hint">Chrome ou Edge : cr&eacute;e un vrai raccourci sur le bureau. T&eacute;l&eacute;phone : ajoute le site &agrave; l'&eacute;cran d'accueil.</p>
+          </section>
+          <section class="settings-card" aria-labelledby="settings-save-title">
+            <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">&#128190;</span><div><h3 id="settings-save-title">Sauvegarde</h3><p>T&eacute;l&eacute;charge toutes les annonces du club dans un fichier, ou restaure une sauvegarde.</p></div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-export-posts">&#11015; T&eacute;l&eacute;charger la sauvegarde</button>
+              <button type="button" class="btn btn-sm" id="btn-import-posts">&#11014; Restaurer une sauvegarde</button>
+              <input type="file" id="import-posts-file" accept="application/json,.json" hidden>
+            </div>
+            <p class="field-hint" id="save-status" role="status" aria-live="polite" style="margin:8px 0 0;font-size:0.84rem;line-height:1.5;"></p>
           </section>
           <section class="settings-card" aria-labelledby="settings-effects-title">
             <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">&#10022;</span><div><h3 id="settings-effects-title">Effets</h3><p>All&egrave;ge les animations ou r&egrave;gle leur intensit&eacute;.</p></div></div>
@@ -455,11 +465,11 @@
 <script src="app-core.js?v=20261214-57"></script>
 <script src="app-admin.js?v=20261214-55"></script>
 <script src="app-cards.js?v=20261214-55"></script>
-<script src="app-sidebar.js?v=20261214-55"></script>
+<script src="app-sidebar.js?v=20261214-56"></script>
 <script src="app-feed.js?v=20261214-55"></script>
 <script src="app-gemini.js?v=20261214-57"></script>
 <script src="app-ai.js?v=20261214-55"></script>
-<script src="app-ui.js?v=20261214-61"></script>
+<script src="app-ui.js?v=20261214-62"></script>
   <div id="photo-lightbox" hidden>
     <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
     <img id="lightbox-img" alt="Photo agrandie de l'annonce" />

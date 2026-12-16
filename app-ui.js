@@ -156,6 +156,7 @@
           try {
             localStorage.setItem(sidebarAccordionKey, JSON.stringify(savedAccordionState));
           } catch (_) {}
+          if (btn.dataset.accTarget === "acc-blogs" && typeof markAllPostsSeen === "function") markAllPostsSeen();
         };
       });
 
@@ -996,6 +997,93 @@
         setSettingsOpen(!panel.classList.contains("open"));
       };
 
+      const saveStatus = document.getElementById("save-status");
+      const setSaveStatus = (message, kind = "") => {
+        if (!saveStatus) return;
+        saveStatus.className = kind ? `field-hint ${kind}` : "field-hint";
+        saveStatus.textContent = message;
+      };
+
+      document.getElementById("btn-export-posts").onclick = () => {
+        try {
+          const payload = {
+            application: "CROF",
+            type: "sauvegarde-annonces",
+            version: 1,
+            date: new Date().toISOString(),
+            nombre: POSTS.length,
+            annonces: POSTS
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `crof-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          setSaveStatus(`Sauvegarde t\u00e9l\u00e9charg\u00e9e : ${POSTS.length} annonce(s). Garde le fichier en lieu s\u00fbr.`);
+        } catch (exportError) {
+          setSaveStatus("Sauvegarde impossible : " + (exportError?.message || "erreur inconnue"), "err");
+        }
+      };
+
+      const importPostsInput = document.getElementById("import-posts-file");
+      document.getElementById("btn-import-posts").onclick = () => {
+        if (!isAdminMembre()) {
+          setSaveStatus("La restauration est r\u00e9serv\u00e9e \u00e0 l'administrateur connect\u00e9 (colonne de gauche \u2192 \ud83d\udd12 Administration).", "err");
+          return;
+        }
+        importPostsInput.value = "";
+        importPostsInput.click();
+      };
+
+      importPostsInput.onchange = async () => {
+        const file = importPostsInput.files && importPostsInput.files[0];
+        if (!file) return;
+        let imported = [];
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (Array.isArray(parsed)) imported = parsed;
+          else if (Array.isArray(parsed?.annonces)) imported = parsed.annonces;
+          else if (Array.isArray(parsed?.posts)) imported = parsed.posts;
+        } catch (_) {
+          setSaveStatus("Fichier illisible : ce n'est pas une sauvegarde JSON du site.", "err");
+          return;
+        }
+        const valid = imported.filter((p) => p && typeof p === "object" && String(p.id || "").trim() && (p.titre || p.sujet || p.texte));
+        if (!valid.length) {
+          setSaveStatus("Aucune annonce exploitable dans ce fichier.", "err");
+          return;
+        }
+        if (!window.confirm(`Restaurer ${valid.length} annonce(s) depuis \u00ab ${file.name} \u00bb ?\n\nLes annonces d\u00e9j\u00e0 pr\u00e9sentes seront mises \u00e0 jour avec la version sauvegard\u00e9e.`)) {
+          setSaveStatus("Restauration annul\u00e9e.");
+          return;
+        }
+        let added = 0;
+        let updated = 0;
+        const syncedIds = [];
+        for (const p of valid) {
+          const id = String(p.id);
+          const index = POSTS.findIndex((item) => String(item.id) === id);
+          if (index >= 0) {
+            if (JSON.stringify(POSTS[index]) === JSON.stringify(p)) continue;
+            POSTS[index] = p;
+            updated += 1;
+          } else {
+            POSTS.push(p);
+            added += 1;
+          }
+          syncedIds.push(id);
+        }
+        sortPostsNewestFirst(POSTS);
+        savePosts(false);
+        if (syncedIds.length) scheduleCloudPostsSync(syncedIds);
+        rerenderAllViews();
+        setSaveStatus(`Restauration termin\u00e9e : ${added} nouvelle(s) annonce(s), ${updated} mise(s) \u00e0 jour. Envoi vers le serveur en cours\u2026`);
+      };
+
       const publishButton = document.getElementById("btn-publish-actu");
       let publicationInProgress = false;
       const publishActu = async () => {
@@ -1207,6 +1295,7 @@
         if (cloudResult.ok) {
           pendingSyncIds.delete(String(newPost.id));
           persistPendingSyncIds();
+          if (typeof markAllPostsSeen === "function") markAllPostsSeen();
           fb.textContent = correctedCount
             ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
             : `Annonce publiée et partagée par ${membre}.`;
