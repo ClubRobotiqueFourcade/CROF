@@ -576,7 +576,6 @@
 
       const aiPanel = document.getElementById("ai-assist-panel");
       const aiTopicInput = document.getElementById("ai-topic");
-      const aiStatus = document.getElementById("ai-status");
       const aiGenerateButton = document.getElementById("btn-ai-generate");
       const closeAiAssist = () => {
         if (!aiPanel) return;
@@ -594,893 +593,102 @@
       };
       document.getElementById("btn-close-ai-assist").onclick = closeAiAssist;
 
-      const AI_STATUS_CLEAR_MS = 5000;
-      const autoClearStatus = (el, kind, message) => {
-        el.className = kind ? `create-feedback ${kind}` : "field-hint";
-        el.textContent = message;
-        if (el._clearTimer) clearTimeout(el._clearTimer);
-        el._clearTimer = null;
-        if (kind) {
-          el._clearTimer = setTimeout(() => {
-            if (el.textContent === message) {
-              el.className = "field-hint";
-              el.textContent = "";
-            }
-          }, AI_STATUS_CLEAR_MS);
-        }
+      const aiKeyInput = document.getElementById("ai-api-key");
+      const aiKeyStatus = document.getElementById("ai-key-status");
+      const btnAiKeyTest = document.getElementById("btn-ai-key-test");
+      const btnAiKeyClear = document.getElementById("btn-ai-key-clear");
+      const renderAiKeyStatus = () => {
+        if (!aiKeyStatus) return;
+        const saved = String(aiKeyInput?.value || "").trim();
+        aiKeyStatus.textContent = saved
+          ? "\u2705 Cl\u00e9 Gemini enregistr\u00e9e sur cet appareil : les articles seront r\u00e9dig\u00e9s par l'IA Gemini."
+          : "\u26a0\ufe0f Aucune cl\u00e9 : la r\u00e9daction utilise le moteur local simple du site.";
       };
-      const setAiStatus = (message, kind = "") => {
-        if (!aiStatus) return;
-        autoClearStatus(aiStatus, kind, message);
-      };
-
-      const AI_INSTRUCTION_RE = /^(?:s['\u2019]il\s+te\s+pla[\u00eei]t[,]?\s*)?(?:tu\s+peux\s+|peux-tu\s+|j['\u2019]aimer(?:ais)?\s+(?:que\s+tu\s+)?)?(?:[\u00e9e]cri(?:s|re|t)|r[\u00e9e]dig\w*|fais|faire|cr[\u00e9e]e\w*|g[\u00e9e]n[\u00e8e]r\w*|donn\w+|produis\w*|pr[\u00e9e]par\w*|annonc\w+|publi\w+)\s+(?:moi\s+|nous\s+|lui\s+)?(?:un|une|du|de\s+la|des|le|la|les|l['\u2019])?\s*(?:bel{1,2}e?\s+|beau\s+|super\s+|inspirant\w*\s+|int[\u00e9e]ressant\w*\s+|court\w*\s+|long\w*\s+|petit\w*\s+|simple\s+|sympa\w*\s+|nouvel?\w*\s+)?(?:article|annonce|texte|post|actualit\w*|news|communiqu\w*)\s*(?:(?:inspirant\w*|int[\u00e9e]ressant\w*|court\w*|long\w*|simple\s*|sympa\w*|bel{1,2}e?\s*|beau\s*|super\s*|petit\w*|nouvel?\w*)\s*)?(?:de\s+blog\s*)?(?:sur|au\s+sujet\s+de|concernant|de|d['\u2019]|pour|\u00e0\s+propos\s+de)?\s*[:;,\-\u2013]?\s*/i;
-
-      const aiSentenceKey = (text) => normalizeSearch(text).replace(/[^a-z0-9]+/g, " ").trim();
-
-      function extractAiSubject(topic) {
-        const text = String(topic || "").replace(/\s+/g, " ").trim();
-        const stripped = text.replace(AI_INSTRUCTION_RE, "").trim() || text;
-        return aiCleanStyleDirectives(stripped) || stripped;
+      if (aiKeyInput) {
+        try { aiKeyInput.value = geminiGetKey(); } catch (_) {}
+        renderAiKeyStatus();
+        aiKeyInput.addEventListener("change", () => {
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, sanitizeAiKey(aiKeyInput.value)); } catch (_) {}
+          renderAiKeyStatus();
+        });
+        aiKeyInput.addEventListener("paste", (event) => {
+          const pasted = sanitizeAiKey(String(event.clipboardData?.getData("text") || ""));
+          if (!pasted) return;
+          event.preventDefault();
+          aiKeyInput.value = extractGeminiKey(pasted);
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, aiKeyInput.value); } catch (_) {}
+          renderAiKeyStatus();
+        });
       }
-
-      const aiCleanStyleDirectives = (text) => {
-        let out = String(text || "");
-        out = out.replace(/\b(?:vulgaris[\p{L}\p{M}]*|simplifi[\p{L}\p{M}]*|vulgarisation|d\u00e9taill[\p{L}\p{M}]*|accessibl[\p{L}\p{M}]*|p\u00e9dagogiqu[\p{L}\p{M}]*)(?:\s+(?:mais|et|ou|puis)\s+(?:en\s+)?(?:[\p{L}\p{M}]+\s+)?[\p{L}\p{M}]+)?(?:\s+(?:aux|pour)\s+(?:d\u00e9butants?|jeunes?|tous|grands?))?/giu, "");
-        out = out.replace(/^(?:sur|concernant)\s+/i, "");
-        out = out.replace(/\b(?:la\s+)?(?:fa\u00e7on|mani\u00e8re)\s+dont\b/gi, "comment");
-        return out.replace(/\s+/g, " ").replace(/\s+([,;:.!?])/g, "$1").trim();
-      };
-
-      const aiBalanceParens = (text) => {
-        let out = String(text || "");
-        const opens = (out.match(/\(/g) || []).length;
-        const closes = (out.match(/\)/g) || []).length;
-        if (opens > closes) out = out.replace(/\(+\s*$/, "").trim();
-        else if (closes > opens) out = out.replace(/^\s*\)+/, "").trim();
-        return out;
-      };
-
-      function splitAiSegments(text) {
-        const parts = [];
-        let current = "";
-        let depth = 0;
-        const chars = [...String(text || "")];
-        for (let i = 0; i < chars.length; i += 1) {
-          const ch = chars[i];
-          if (ch === "(" || ch === "[") depth += 1;
-          else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
-          const isSeparator = depth === 0 && (ch === ":" || ch === ";" || ch === ",");
-          const isDash = depth === 0 && (ch === "\u2014" || ch === "-") && (i === 0 || /\s/.test(chars[i - 1] || ""));
-          if (isSeparator || isDash) {
-            if (current.trim()) parts.push(current);
-            current = "";
-            continue;
+      if (btnAiKeyTest) {
+        btnAiKeyTest.addEventListener("click", async () => {
+          const key = extractGeminiKey(aiKeyInput?.value);
+          if (!key) {
+            autoClearStatus(aiKeyStatus, "err", "\u26a0\ufe0f Collez d'abord votre cl\u00e9 dans le champ ci-dessus.");
+            return;
           }
-          current += ch;
-        }
-        if (current.trim()) parts.push(current);
-        return parts;
-      }
-
-      const aiStripQuotes = (text) => String(text || "").replace(/^[\s'\u2019"\u00ab\u00bb\u201c\u201d(-]+/, "").replace(/[\s'\u2019"\u00ab\u00bb\u201c\u201d]+$/, "").trim();
-
-      const AI_VOWEL_RE = /^[a\u00e0\u00e2e\u00e9\u00e8\u00ea\u00ebi\u00ee\u00efo\u00f4u\u00f9\u00fb\u0153]/i;
-
-      const aiDe = (phrase) => {
-        const p = String(phrase || "").trim();
-        const lower = p.toLowerCase();
-        if (/^les\b/.test(lower)) return `des ${p.slice(4).trim()}`;
-        if (/^le\b/.test(lower)) return `du ${p.slice(3).trim()}`;
-        if (/^la\b/.test(lower)) return `de la ${p.slice(3).trim()}`;
-        if (/^l['\u2019]/.test(lower)) return `de l\u2019${p.slice(2).trim()}`;
-        if (/^(un\b|une\b|du\b|des\b)/.test(lower)) return `de ${p}`;
-        if (AI_VOWEL_RE.test(p)) return `d\u2019${p}`;
-        return `de ${p}`;
-      };
-
-      const aiIsQuestion = (phrase) => /^(comment|pourquoi|quand|quel\w*|est-ce|ce\s+que)/i.test(String(phrase || "").trim());
-
-      function splitAiAspects(subject) {
-        const parts = splitAiSegments(subject)
-          .map((p) => aiBalanceParens(aiStripQuotes(p.replace(AI_INSTRUCTION_RE, ""))))
-          .map((p) => aiCleanStyleDirectives(p))
-          .filter((p) => p.length >= 8);
-        const aspects = [];
-        const seenWordSets = [];
-        for (const part of parts) {
-          const words = new Set(normalizeSearch(part).split(/\s+/).filter((w) => w.length >= 4 && !AI_IMAGE_STOPWORDS.has(w)));
-          if (!words.size) continue;
-          const duplicate = seenWordSets.some((existing) => {
-            let overlap = 0;
-            for (const w of words) if (existing.has(w)) overlap += 1;
-            return overlap >= 2 && overlap >= Math.ceil(words.size * 0.6);
-          });
-          if (duplicate) continue;
-          seenWordSets.push(words);
-          aspects.push(part);
-        }
-        return aspects;
-      }
-
-      function aiCategoryParagraph(subject) {
-        const s = normalizeSearch(subject);
-        if (/compet|concour|match|tournoi/.test(s)) return "L\u2019\u00e9ch\u00e9ance comp\u00e9titive approche : entra\u00eenements r\u00e9guliers, mise au point des robots et r\u00e9p\u00e9titions seront au programme des prochaines s\u00e9ances pour aborder l\u2019\u00e9v\u00e9nement sereinement.";
-        if (/ia|intelligence|artifici|algorith|machine/.test(s)) return "C\u00f4t\u00e9 intelligence artificielle, chacun avance \u00e0 son rythme : les plus avanc\u00e9s partagent leurs astuces, les nouveaux apprennent, et les r\u00e9sultats se voient s\u00e9ance apr\u00e8s s\u00e9ance.";
-        if (/atelier|soudure|imprimante|impression|fabrication|chassis|capteur|programm/.test(s)) return "C\u00f4t\u00e9 atelier, chaque s\u00e9ance permet d\u2019avancer concr\u00e8tement : tests, ajustements et partage d\u2019astuces entre membres rythment la vie du local.";
-        if (/reunion|assemblee|bureau|inscription|calendrier|planning/.test(s)) return "Les informations pratiques seront pr\u00e9cis\u00e9es au fil des jours : gardez un \u0153il sur les prochaines annonces du club pour ne rien manquer.";
-        return "Les prochaines s\u00e9ances seront l\u2019occasion d\u2019approfondir le sujet : chacun est invit\u00e9 \u00e0 apporter ses id\u00e9es, ses questions et sa bonne humeur au local.";
-      }
-
-      function aiStepsParagraph(subject) {
-        const s = normalizeSearch(subject);
-        if (!/etape|fabrication|construc|realis|montage|projet|prototype|imprim/.test(s)) return "";
-        return "Concr\u00e8tement, tout part d\u2019une id\u00e9e croqu\u00e9e sur le coin d\u2019une table : choix des composants, conception, impression et usinage des pi\u00e8ces, c\u00e2blage, puis premiers essais. Entre chaque \u00e9tape, on teste, on d\u00e9monte, on recommence \u2014 c\u2019est l\u00e0 que les progr\u00e8s se jouent vraiment.";
-      }
-
-      function aiTipsList(subject) {
-        const s = normalizeSearch(subject);
-        if (/compet|concour|match|tournoi/.test(s)) return [
-          "Bloquer des cr\u00e9neaux courts de mise au point plut\u00f4t qu\u2019une longue s\u00e9ance non structur\u00e9e.",
-          "Pr\u00e9parer un jeu de pi\u00e8ces et d\u2019outils de rechange pour les r\u00e9parations de derni\u00e8re minute.",
-          "R\u00e9p\u00e9ter le parcours complet en conditions r\u00e9elles, chronom\u00e8tre en main."
-        ];
-        if (/ia|intelligence|artifici|program|algorith|code|informat/.test(s)) return [
-          "Versionner le code apr\u00e8s chaque modification pour pouvoir revenir en arri\u00e8re.",
-          "Tester chaque nouvelle fonction seule sur un petit sc\u00e9nario avant de tout int\u00e9grer.",
-          "Lire les messages d\u2019erreur en entier : ils indiquent presque toujours o\u00f9 chercher."
-        ];
-        if (/capteur|soudure|imprimante|impression|fabrication|chassis|montage|electro|mecan/.test(s)) return [
-          "V\u00e9rifier chaque connexion et soudure avant de mettre le robot sous tension.",
-          "Tester les capteurs un par un avec un affichage s\u00e9rie avant de tout brancher.",
-          "Noter les r\u00e9glages de chaque essai pour comparer les r\u00e9sultats d\u2019une s\u00e9ance \u00e0 l\u2019autre."
-        ];
-        return [
-          "Commencer par un cahier des charges simple et le faire valider par l\u2019\u00e9quipe.",
-          "Prototyper une partie \u00e0 la fois pour isoler les probl\u00e8mes plus vite.",
-          "Documenter les branchements et les r\u00e9glages au fur et \u00e0 mesure."
-        ];
-      }
-
-      function aiGearList(subject) {
-        const s = normalizeSearch(subject);
-        if (/compet|concour|match|tournoi/.test(s)) return [
-          "Une bo\u00eete de rechange : visserie M3, roues, batterie charg\u00e9e et chargeur.",
-          "Un ordinateur portable avec l\u2019IDE du robot et le c\u00e2ble de programmation.",
-          "Un chronom\u00e8tre et un carnet pour noter le temps de chaque essai."
-        ];
-        if (/ia|intelligence|artifici|program|algorith|code|informat/.test(s)) return [
-          "Un Arduino Uno ou un ESP32 pour les tests rapides sur table.",
-          "Un ordinateur avec l\u2019environnement de d\u00e9veloppement et Git install\u00e9s.",
-          "Une cam\u00e9ra ou un module de vision si le sujet en d\u00e9pend."
-        ];
-        if (/capteur|soudure|imprimante|impression|fabrication|chassis|montage|electro|mecan/.test(s)) return [
-          "Un multim\u00e8tre et un fer \u00e0 souder avec \u00e9tain et pompe \u00e0 dessouder.",
-          "Un jeu de fils Dupont, des r\u00e9sistances courantes et une breadboard.",
-          "Les capteurs du sujet (par exemple HC-SR04, MPU-6050 ou suiveur de ligne)."
-        ];
-        return [
-          "Le mat\u00e9riel de base du local : multim\u00e8tre, fer \u00e0 souder, visserie et fils.",
-          "Le microcontr\u00f4leur du projet (Arduino, ESP32 ou Raspberry Pi) avec son c\u00e2ble.",
-          "Un carnet de mesures pour garder une trace de chaque essai."
-        ];
-      }
-
-      function draftLocalAnnouncement(topic) {
-        const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-        const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-        const cleanTopic = String(topic || "").replace(/\s+/g, " ").trim();
-        const subject = extractAiSubject(cleanTopic);
-        const aspects = splitAiAspects(subject).map((a) => aiStripQuotes(extractAiSubject(a))).filter(Boolean);
-        const mainAspect = aspects[0] || aiStripQuotes(cleanTopic.replace(/[.!?]+$/, ""));
-        const secondaryAspects = aspects.slice(1);
-
-        let titleBase = mainAspect.replace(/[.!?]+$/, "");
-        if (titleBase.length > 70) titleBase = `${titleBase.slice(0, 67).replace(/\s+\S*$/, "").trim()}\u2026`;
-        const titre = capFirst(titleBase);
-
-        let sujetBase;
-        if (aiIsQuestion(mainAspect)) {
-          sujetBase = capFirst(mainAspect);
-        } else if (secondaryAspects[0] && !aiIsQuestion(secondaryAspects[0])) {
-          sujetBase = `${capFirst(mainAspect)} : ${lcFirst(secondaryAspects[0])}`;
-        } else if (secondaryAspects[0]) {
-          sujetBase = `${capFirst(mainAspect)} : une question au c\u0153ur des s\u00e9ances`;
-        } else {
-          sujetBase = `Le club revient sur un sujet de fond : ${mainAspect}`;
-        }
-        const sujet = `${sujetBase.replace(/\s+/g, " ").replace(/[.!?]*$/, "").trim()}.`.slice(0, 150);
-
-        const paragraphs = [];
-        const usedKeys = new Set(cleanTopic.split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter(Boolean));
-        const pushParagraph = (text) => {
-          const key = aiSentenceKey(text);
-          if (!key || usedKeys.has(key)) return false;
-          usedKeys.add(key);
-          paragraphs.push(text);
-          return true;
-        };
-        const openerHash = [...aiSentenceKey(subject)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-        const openers = aiIsQuestion(mainAspect) ? [
-          `Une grande question revient au local en ce moment : **${lcFirst(mainAspect)}**. Les s\u00e9ances tentent d\u2019y r\u00e9pondre, essai apr\u00e8s essai.`,
-          `Le club s\u2019attaque cette semaine \u00e0 une question de taille : **${lcFirst(mainAspect)}**. Autant dire que les d\u00e9bats sont anim\u00e9s autour de l\u2019\u00e9tabli.`
-        ] : [
-          `Cette semaine, le club met en avant un th\u00e8me de fond : **${mainAspect}**. Les discussions et les s\u00e9ances s\u2019en nourrissent.`,
-          `Au CROF, un sujet occupe l\u2019actualit\u00e9 de la p\u00e9riode : **${mainAspect}**. Entre deux s\u00e9ances, il revient sans arr\u00eat sur l\u2019\u00e9tabli.`,
-          `Nouvelle page dans la vie du club : **${mainAspect}** passe au centre des ateliers et des \u00e9changes.`
-        ];
-        pushParagraph(openers[openerHash % openers.length]);
-        if (secondaryAspects[0]) {
-          if (aiIsQuestion(secondaryAspects[0])) {
-            pushParagraph(`Une question revient souvent au local : ${aiStripQuotes(secondaryAspects[0])}. Les s\u00e9ances servent justement \u00e0 y r\u00e9pondre, essai apr\u00e8s essai.`);
-          } else {
-            pushParagraph(`${capFirst(secondaryAspects[0])} est au c\u0153ur de cette dynamique : c\u2019est ce qui fait progresser aussi bien les d\u00e9butants que les membres les plus exp\u00e9riment\u00e9s.`);
+          if (key.length < 20) {
+            autoClearStatus(aiKeyStatus, "err", `\u274c La cl\u00e9 coll\u00e9e para\u00eet tronqu\u00e9e (${key.length} caract\u00e8res) : utilisez le bouton Copier dans API Keys et recollez-la enti\u00e8rement.`);
+            return;
           }
-        }
-        pushParagraph("## Les r\u00e9flexes qui comptent");
-        pushParagraph(aiTipsList(aspects.join(" ") || cleanTopic).map((tip) => `- ${tip}`).join("\n"));
-        if (!paragraphs.length) pushParagraph(`Ce qui se passe en r\u00e9sum\u00e9 : ${lcFirst(mainAspect)}. Les prochaines \u00e9tapes seront partag\u00e9es ici au fil des s\u00e9ances, pour ne rien manquer de la vie du club.`);
-        pushParagraph("Envie d\u2019en savoir plus\u00a0? Passez au local aux heures d\u2019ouverture ou parlez-en aux animateurs\u00a0: les nouvelles id\u00e9es sont toujours les bienvenues.");
-        const texte = paragraphs.join("\n\n");
-
-        const words = normalizeSearch(subject).split(/\s+/).filter((w) => w.length >= 4);
-        const existingTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])];
-        const picked = existingTags.filter((tag) => words.some((w) => String(tag).toLowerCase().includes(w))).slice(0, 3);
-        for (const fallbackTag of ["Club", "Robotique", "Atelier"]) {
-          if (picked.length >= 3) break;
-          if (!picked.some((x) => String(x).toLowerCase() === fallbackTag.toLowerCase())) picked.push(fallbackTag);
-        }
-        return { titre, sujet, texte, tags: picked.slice(0, 5) };
-      }
-
-      const aiFixFrenchLine = (line) => String(line || "").normalize("NFC")
-        .replace(/\u00AD/g, "")
-        .replace(/[\u200B\u200C\u200D\u2060\uFEFF\u180E]/g, " ")
-        .replace(/[ \t]{2,}/g, " ")
-        .replace(/\s+([,;.])/g, "$1")
-        .replace(/([:;!?])(?=[A-Za-z\u00C0-\u017F])/g, "$1 ")
-        .replace(/\u00AB(?=[^\s])/g, "\u00AB ")
-        .replace(/\b([\p{L}]{2,}) \1\b/giu, "$1")
-        .replace(/\u0153(?![uin])/gu, "e e")
-        .replace(/(?<=ing)(?=\p{Ll}{3,})/gu, " ")
-        .replace(/(?<=\p{L})\*\*(?=\p{L})/gu, " **")
-        .replace(/(?<!m)(?<=\p{Ll})(?=\p{Lu})/gu, " ")
-        .replace(/(?<!XB)(?<!mB)(?<=\p{L}\p{Lu})(?=\p{Ll})/gu, " ")
-        .replace(/(?<!pl|qu|el|in|ol)(?<=\p{Ll}{6})et(?=[\s,.;:!?\u00BB)]|$)/gu, " et")
-        .replace(/(?<!jour)(?<=\p{Ll}{4})d(?=['\u2019]\p{Ll})/gu, " d");
-
-      const AI_MAX_TEXT_CHARS = 1200;
-
-      function sanitizeAiDraft(draft, topic) {
-        const fallback = draftLocalAnnouncement(topic);
-        const instructionKeys = new Set(String(topic || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => aiSentenceKey(s)).filter((k) => k && k.length >= 20));
-        const cleanLines = (text) => {
-          const seen = new Set();
-          const out = [];
-          for (const line of String(text || "").split("\n")) {
-            const trimmed = aiFixFrenchLine(line.trim());
-            if (!trimmed) continue;
-            const key = aiSentenceKey(trimmed);
-            if (key) {
-              if (seen.has(key) || instructionKeys.has(key)) continue;
-              seen.add(key);
-            }
-            out.push(trimmed);
+          if (!/^AIza/.test(key) && !/^AQ\.Ab/.test(key)) {
+            autoClearStatus(aiKeyStatus, "err", `\u274c Ce texte (${key.slice(0, 6)}\u2026${key.slice(-4)}, ${key.length} caract\u00e8res) n'est pas une cl\u00e9 Gemini : elle doit commencer par \u00ab AIza \u00bb (ancien format) ou \u00ab AQ.Ab \u00bb (nouveau format Google). Effacez le champ avec \u00ab Effacer \u00bb, puis recopiez la cl\u00e9 depuis aistudio.google.com/apikey avec le bouton Copier.`);
+            return;
           }
-          return out.join("\n");
-        };
-        const cleanTexte = String(draft.texte || "").split(/\n\s*\n/).map((para) => cleanLines(para)).filter(Boolean).join("\n\n");
-        let titre = String(draft.titre || "").trim();
-        let sujet = String(draft.sujet || "").trim();
-        if (instructionKeys.has(aiSentenceKey(titre))) titre = fallback.titre;
-        if (instructionKeys.has(aiSentenceKey(sujet))) sujet = fallback.sujet;
-        if (!titre) titre = fallback.titre;
-        if (!sujet) sujet = fallback.sujet;
-        let finalTexte = cleanTexte || fallback.texte;
-        if (finalTexte.length > AI_MAX_TEXT_CHARS) {
-          const paras = finalTexte.split(/\n\s*\n/);
-          let kept = "";
-          for (const para of paras) {
-            const candidate = kept ? `${kept}\n\n${para}` : para;
-            if (candidate.length > AI_MAX_TEXT_CHARS) break;
-            kept = candidate;
-          }
-          if (!kept) {
-            kept = paras[0].slice(0, AI_MAX_TEXT_CHARS);
-            const lastStop = Math.max(kept.lastIndexOf(". "), kept.lastIndexOf("! "), kept.lastIndexOf("? "));
-            if (lastStop > 120) kept = kept.slice(0, lastStop + 1);
-          }
-          finalTexte = kept;
-        }
-        return { ...draft, titre, sujet, texte: finalTexte };
-      }
-
-      const aiTextForPost = (texte) => String(texte || "").split("\n").map((line) => {
-        const t = line.trim();
-        if (/^###\s+/.test(t)) return t.replace(/^###\s+/, "");
-        if (/^##\s+/.test(t)) return t.replace(/^##\s+/, "");
-        return t;
-      }).join("\n").replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
-
-      const reviseLocalDraft = (draft, instruction) => {
-        const inst = normalizeSearch(instruction);
-        let paragraphs = String(draft.texte || "").split(/\n\s*\n/).filter(Boolean);
-        const replaceMatch = instruction.match(/remplace\w*\s+\u00ab?\s*(.+?)\s*\u00bb?\s+par\s+\u00ab?\s*(.+?)\s*\u00bb?\s*$/i);
-        const removeWords = normalizeSearch(instruction).split(/\s+/).filter((w) => w.length >= 5);
-        const removed = paragraphs.filter((p) => removeWords.some((w) => normalizeSearch(p).includes(w)));
-        if (replaceMatch) {
-          const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          paragraphs = paragraphs.map((p) => p.replace(new RegExp(esc(replaceMatch[1]), "gi"), replaceMatch[2]));
-        } else if (/enlev\w*|supprim\w*|retire\w*|vire\w*/.test(inst) && removed.length && removed.length < paragraphs.length) {
-          paragraphs = paragraphs.filter((p) => !removed.includes(p));
-        } else if (/plus\s+court|racourci|bref|resume\b/.test(inst)) {
-          paragraphs = paragraphs.length > 3 ? [paragraphs[0], paragraphs[1], paragraphs[paragraphs.length - 1]] : paragraphs;
-        } else if (/plus\s+long|detaill\w*|developp\w*|allonge/.test(inst)) {
-          const extra = aiCategoryParagraph(paragraphs.join(" "));
-          if (!normalizeSearch(paragraphs.join(" ")).includes(normalizeSearch(extra).slice(0, 40))) {
-            paragraphs.splice(Math.max(0, paragraphs.length - 1), 0, extra);
-          }
-        } else {
-          const content = aiStripQuotes(instruction.replace(AI_INSTRUCTION_RE, ""));
-          if (content.length >= 12) {
-            paragraphs.splice(Math.max(1, paragraphs.length - 1), 0, `\u00c0 noter \u00e9galement : ${content.charAt(0).toLowerCase() + content.slice(1)}. Les membres int\u00e9ress\u00e9s pourront en parler aux animateurs au local.`);
-          }
-        }
-        return { ...draft, texte: paragraphs.join("\n\n") };
-      };
-
-      const AI_IMAGE_STOPWORDS = new Set(["avec", "pour", "dans", "cette", "aura", "sera", "etre", "nous", "vous", "plus", "tres", "tout", "tous", "sur", "les", "des", "une", "que", "qui", "quoi", "apres", "avant", "pendant", "atelier", "annonce", "aussi", "mais"]);
-
-      function deriveAiImageKeywords(topic, max = 3) {
-        const subject = extractAiSubject(topic);
-        const words = normalizeSearch(subject).split(/\s+/)
-          .filter((w) => w.length >= 4 && !AI_IMAGE_STOPWORDS.has(w));
-        const unique = [...new Set(words)].sort((a, b) => b.length - a.length);
-        return unique.slice(0, max);
-      }
-
-      async function fetchAiGalleryDataUrls(queries, maxPhotos) {
-        if (maxPhotos <= 0) return [];
-        const loadedList = await Promise.all(queries.map((query) => searchAiPhotos(query).then((candidates) => loadAiPhoto(candidates)).catch(() => null)));
-        const photos = [];
-        const photoKeys = [];
-        for (const loaded of loadedList) {
-          if (photos.length >= maxPhotos) break;
-          if (!loaded || photoKeys.includes(loaded.url)) continue;
+          btnAiKeyTest.disabled = true;
+          autoClearStatus(aiKeyStatus, "", `Test de la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} aupr\u00e8s de Gemini\u2026`);
+          let listedCount = 0;
           try {
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 1280 / loaded.img.width);
-            canvas.width = Math.max(1, Math.round(loaded.img.width * scale));
-            canvas.height = Math.max(1, Math.round(loaded.img.height * scale));
-            const ctx = canvas.getContext("2d");
-            if (!ctx) continue;
-            ctx.filter = "saturate(1.12) contrast(1.05)";
-            ctx.drawImage(loaded.img, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-            if (dataUrl && dataUrl.length < MAX_COVER_FILE_BYTES) {
-              photoKeys.push(loaded.url);
-              photos.push(dataUrl);
+            const geminiIds = await geminiModelList(key);
+            listedCount = geminiIds.length;
+            if (!geminiIds.length) throw new Error("HTTP 403 : aucun mod\u00e8le accessible");
+            const geminiProbe = [
+              { role: "user", content: "R\u00e9ponds uniquement avec cet objet JSON : {\"ok\": true}" }
+            ];
+            let geminiSavedModel = "";
+            try { geminiSavedModel = String(localStorage.getItem(GEMINI_MODEL_STORAGE) || ""); } catch (_) {}
+            let geminiCandidates = pickGeminiModelCandidates(geminiIds).slice(0, 6);
+            if (geminiSavedModel && geminiIds.includes(geminiSavedModel)) geminiCandidates = [geminiSavedModel, ...geminiCandidates.filter((model) => model !== geminiSavedModel)].slice(0, 6);
+            let geminiTested = "";
+            try {
+              geminiTested = await raceGeminiAttempts(geminiCandidates.map((model) => (signal) => geminiChatJson(key, geminiProbe, 0, 64, model, GEMINI_PROBE_TIMEOUT_MS, signal).then(() => model)), GEMINI_PROBE_HEDGE_MS);
+            } catch (aggregateError) {
+              const probeErrors = geminiRaceErrorList(aggregateError);
+              const probeFatal = probeErrors.find((probeError) => /API key not valid/i.test(String(probeError?.message)));
+              if (probeFatal) throw probeFatal;
+              throw probeErrors.find((probeError) => !/HTTP 404|not found/i.test(String(probeError?.message))) || probeErrors[0] || new Error("HTTP 403 : g\u00e9n\u00e9ration refus\u00e9e");
             }
-          } catch (_) { /* illustration suivante */ }
-        }
-        return photos;
-      }
-
-      const AI_PHOTO_RELEVANCE_MIN = 2;
-
-      const AI_PHOTO_EN_WORDS = new Map([
-        ["capteur", "sensors"], ["capteurs", "sensors"],
-        ["perception", "perception"],
-        ["robotique", "robotics"], ["robot", "robot"], ["robots", "robots"],
-        ["soudure", "soldering"], ["electronique", "electronics"],
-        ["imprimante", "3d printer"], ["impression", "3d printing"],
-        ["programmation", "programming"], ["programme", "programming"],
-        ["competition", "robot competition"], ["concours", "robot competition"], ["compet", "robot competition"],
-        ["lidar", "lidar"], ["laser", "laser"],
-        ["drone", "drone"], ["drones", "drones"],
-        ["ia", "artificial intelligence"], ["intelligence", "artificial intelligence"], ["artificielle", "artificial intelligence"], ["artificiel", "artificial intelligence"],
-        ["mecanique", "mechanical engineering"], ["moteur", "engine"], ["moteurs", "engine"],
-        ["batterie", "battery"], ["batteries", "battery"],
-        ["vision", "machine vision"], ["camera", "camera"], ["cameras", "camera"],
-        ["arduino", "arduino"], ["raspberry", "raspberry"], ["code", "code"],
-        ["informatique", "computer"], ["salon", "robotics exhibition"], ["exposition", "robotics exhibition"],
-        ["servo", "servo motor"], ["servomoteur", "servo motor"], ["roue", "wheel"], ["roues", "wheel"],
-        ["bras", "robot arm"], ["pince", "robot gripper"], ["chassis", "robot chassis"], ["carte", "circuit board"],
-        ["circuit", "circuit board"], ["shield", "arduino shield"], ["breadboard", "breadboard"],
-        ["ligne", "line follower robot"], ["suivi", "line follower robot"], ["boussole", "compass"],
-        ["gps", "gps navigation"], ["bluetooth", "bluetooth"], ["wifi", "wifi"], ["led", "led light"],
-        ["ecran", "display screen"], ["atelier", "workshop"], ["assemblage", "robot assembly"],
-        ["orientation", "robot navigation"], ["simulation", "robot simulation"], ["usine", "industrial robot"],
-        ["bras-articule", "industrial robot arm"], ["soudures", "soldering"], ["imprimante3d", "3d printer"],
-        ["driver", "motor driver"], ["hacheur", "h bridge"], ["pont", "h bridge"],
-        ["mosfet", "mosfet"], ["transistor", "transistor"], ["resistance", "resistor"],
-        ["condensateur", "capacitor"], ["oscilloscope", "oscilloscope"], ["multimetre", "multimeter"],
-        ["fil", "jumper wires"], ["fils", "jumper wires"], ["encodeur", "rotary encoder"],
-        ["codeuse", "rotary encoder"], ["ultrason", "ultrasonic sensor"], ["gyroscope", "gyroscope"],
-        ["accelerometre", "accelerometer"], ["engrenage", "gears"], ["engrenages", "gears"],
-        ["telecommande", "remote control robot"], ["solaire", "solar panel"], ["panneau", "solar panel"],
-        ["hexapode", "hexapod robot"], ["oled", "oled display"], ["lcd", "lcd screen"]
-      ]);
-
-      const translateAiQuery = (query) => {
-        const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
-        if (!words.length) return "";
-        return [...new Set(words.map((w) => AI_PHOTO_EN_WORDS.get(w) || w))].join(" ");
-      };
-
-      async function searchCommonsPhotos(query) {
-        const cleanQuery = String(query || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
-        if (!cleanQuery) return [];
-        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanQuery} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiextmetadatafilter=ImageDescription|ObjectName&iiurlwidth=1200&format=json&origin=*`;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-          const response = await fetch(apiUrl, { signal: controller.signal });
-          if (!response.ok) return [];
-          const payload = await response.json();
-          const queryWords = normalizeSearch(cleanQuery).split(/\s+/).filter((w) => w.length >= 3);
-          return Object.values(payload?.query?.pages || {})
-            .map((page) => {
-              const info = page?.imageinfo?.[0];
-              const meta = info?.extmetadata || {};
-              const description = normalizeSearch(String(meta?.ImageDescription?.value || "").replace(/<[^>]*>/g, " "));
-              const objectName = normalizeSearch(String(meta?.ObjectName?.value || ""));
-              const titleNorm = normalizeSearch(String(page?.title || "").replace(/^File:/i, "").replace(/\.\w+$/, ""));
-              return { info, haystack: `${titleNorm} ${objectName} ${description}` };
-            })
-            .filter(({ info }) => info && /image\/(jpeg|png)/.test(String(info.mime || "")) && info.thumburl)
-            .map(({ info, haystack }) => {
-              let score = 0;
-              let hits = 0;
-              for (const word of queryWords) if (haystack.includes(word)) { score += 2; hits += 1; }
-              if (queryWords.length >= 2 && hits === queryWords.length) score += 3;
-              if (/logo|icone|icon\b|diagramme|diagram|schema|schematique|schematic|graphique|chart|signature|drapeau|flag\b|blason|armoiries|coat of arms|map of|clipart|clip art|drawing|dessin/i.test(haystack)) score -= 4;
-              if (/image\/jpeg/.test(String(info.mime || ""))) score += 0.5;
-              if ((info.width || 0) >= 800) score += 0.5;
-              return { url: info.thumburl, score };
-            })
-            .filter((candidate) => candidate.score >= AI_PHOTO_RELEVANCE_MIN)
-            .sort((a, b) => b.score - a.score);
-        } catch (_) {
-          return [];
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function searchAiPhotos(query) {
-        const attempts = [];
-        const translated = translateAiQuery(query);
-        if (translated) attempts.push(translated);
-        const cleanQuery = String(query || "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
-        if (cleanQuery && cleanQuery !== translated) attempts.push(cleanQuery);
-        if (translated && !translated.includes(" ")) {
-          attempts.push(`${translated} robot`);
-          attempts.push(`${translated} sensor`);
-        }
-        attempts.push("robotics robot", "robot");
-        const firstResults = await Promise.all(attempts.slice(0, 4).map((attempt) => searchCommonsPhotos(attempt).catch(() => [])));
-        const merged = [];
-        const seenUrls = new Set();
-        for (const candidates of firstResults) {
-          for (const candidate of candidates) {
-            if (seenUrls.has(candidate.url)) continue;
-            seenUrls.add(candidate.url);
-            merged.push(candidate);
-          }
-        }
-        merged.sort((a, b) => b.score - a.score);
-        if (merged.length) return merged.map((candidate) => candidate.url);
-        for (const attempt of attempts.slice(4)) {
-          const urls = (await searchCommonsPhotos(attempt)).map((candidate) => candidate.url);
-          if (urls.length) return urls;
-        }
-        return [];
-      }
-
-      async function loadAiPhoto(candidates) {
-        for (const src of candidates) {
-          try {
-            const img = await new Promise((resolveImage, rejectImage) => {
-              const image = new Image();
-              image.crossOrigin = "anonymous";
-              const imageTimer = setTimeout(() => { image.src = ""; rejectImage(new Error("timeout")); }, 8000);
-              image.onload = () => { clearTimeout(imageTimer); resolveImage(image); };
-              image.onerror = () => { clearTimeout(imageTimer); rejectImage(new Error("load")); };
-              image.src = src;
-            });
-            return { img, url: src };
-          } catch (_) { /* photo suivante */ }
-        }
-        return null;
-      }
-
-      async function fetchAiCoverPhoto(query) {
-        const candidates = await searchAiPhotos(query);
-        const loaded = await loadAiPhoto(candidates);
-        return loaded ? loaded.img : null;
-      }
-
-      function aiPhotoQueries(keywords) {
-        const words = (Array.isArray(keywords) ? keywords : [keywords]).map((w) => String(w || "").trim()).filter(Boolean);
-        const queries = [];
-        if (words.length >= 2) queries.push(words.slice(0, 3).join(" "));
-        for (let i = 0; i < words.length; i += 1) {
-          for (let j = i + 1; j < words.length; j += 1) queries.push(`${words[i]} ${words[j]}`);
-        }
-        queries.push(...words);
-        return [...new Set(queries)].slice(0, 7);
-      }
-
-      const AI_PDF_PAGE_W = 595;
-      const AI_PDF_PAGE_H = 842;
-      const AI_PDF_MARGIN_X = 56;
-      const AI_PDF_TOP_Y = 770;
-      const AI_PDF_BOTTOM_Y = 64;
-
-      const aiPdfSanitize = (text) => String(text || "").normalize("NFC")
-        .replace(/\u0153/g, "oe").replace(/\u0152/g, "OE")
-        .replace(/[\u2018\u2019\u201B]/g, "'")
-        .replace(/[\u201C\u201D]/g, '"')
-        .replace(/[\u2013\u2014]/g, "-")
-        .replace(/\u2026/g, "...")
-        .replace(/\u00AD/g, "")
-        .replace(/[\p{Zs}\u200B\u200C\u200D\u2060\uFEFF\u180E]/gu, " ")
-        .replace(/[^\n\r\t\x20-\x7E\xA1-\xFF]/g, "");
-
-      const aiPdfEscape = (text) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-
-      function aiPdfCharWidth(ch, fontSize, bold) {
-        let factor;
-        if (ch === " ") factor = 0.28;
-        else if ("iljtfr.,;:!_'|i".includes(ch)) factor = 0.32;
-        else if (ch >= "A" && ch <= "Z") factor = 0.68;
-        else if (ch >= "a" && ch <= "z") factor = 0.52;
-        else factor = 0.55;
-        return factor * fontSize * (bold ? 1.06 : 1);
-      }
-
-      function aiPdfWrapLines(text, fontSize, bold, maxWidth) {
-        const words = String(text || "").split(/\s+/).filter(Boolean);
-        const lines = [];
-        let line = "";
-        for (const word of words) {
-          const test = line ? `${line} ${word}` : word;
-          let width = 0;
-          for (const ch of test) width += aiPdfCharWidth(ch, fontSize, bold);
-          if (width > maxWidth && line) {
-            lines.push(line);
-            line = word;
-          } else {
-            line = test;
-          }
-        }
-        lines.push(line);
-        return lines;
-      }
-
-      const aiLoadImageFromSrc = (src) => new Promise((resolve) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => resolve(null);
-        image.src = String(src || "");
-      });
-
-      async function buildAiPdfFile(title, sujet, bodyText, memberName, coverPhotoImg, innerPhotos) {
-        const latin1Bytes = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0xFF);
-        const marginX = 56;
-        const pageW = 595;
-        const pageH = 842;
-        const headerH = 46;
-        const contentTop = pageH - headerH - 30;
-        const contentBottom = 70;
-
-        const images = [];
-        const pushJpegImage = (source, targetWidth, quality) => {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, targetWidth / source.width);
-          canvas.width = Math.max(1, Math.round(source.width * scale));
-          canvas.height = Math.max(1, Math.round(source.height * scale));
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-          ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL("image/jpeg", quality);
-          const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-          const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
-          const maxW = pageW - 2 * marginX;
-          const drawH = Math.min(280, maxW * canvas.height / canvas.width);
-          images.push({ bytes, pixelW: canvas.width, pixelH: canvas.height, drawW: drawH === 280 ? 280 * canvas.width / canvas.height : maxW, drawH });
-        };
-        if (coverPhotoImg) {
-          try { pushJpegImage(coverPhotoImg, 900, 0.75); } catch (_) { /* couverture sans photo */ }
-        }
-        const innerNeeded = Math.min(3, Math.floor((String(bodyText || "").match(/^##\s+/gm) || []).length / 2));
-        for (const src of (Array.isArray(innerPhotos) ? innerPhotos : []).slice(0, innerNeeded)) {
-          if (images.length >= 4) break;
-          try {
-            const img = typeof src === "string" ? await aiLoadImageFromSrc(src) : src;
-            if (!img || !img.width) continue;
-            pushJpegImage(img, 760, 0.72);
-          } catch (_) { /* photo interieure suivante */ }
-        }
-        const coverImage = images[0] || null;
-
-        const items = [];
-        const addBlock = (text, font, size, lead, spaceBefore, color) => {
-          for (const [index, line] of aiPdfWrapLines(aiPdfSanitize(text), size, font === "F1", pageW - 2 * marginX).entries()) {
-            items.push({ line, font, size, lead, spaceBefore: index === 0 ? spaceBefore : 0, color });
-          }
-        };
-        addBlock(String(title || "Article du CROF"), "F1", 19, 24, 0, "0.106 0.063 0.208");
-        addBlock(`Par ${String(memberName || "").trim() || "Le club"} \u00b7 ${getLocalToday()}`, "F3", 10, 14, 6, "0.42 0.42 0.47");
-        if (String(sujet || "").trim()) addBlock(sujet, "F3", 11.5, 16, 10, "0.25 0.25 0.30");
-        const aiPdfLineRuns = (line) => {
-          const runs = [];
-          const parts = String(line || "").split("**");
-          for (let i = 0; i < parts.length; i += 1) {
-            if (parts[i]) runs.push({ text: parts[i], bold: i % 2 === 1 });
-          }
-          return runs;
-        };
-        const addRunsBlock = (runs, size, lead, spaceBefore, color, opts = {}) => {
-          const indent = opts.indent || 0;
-          const maxWidth = pageW - 2 * marginX - indent;
-          const lines = [];
-          let current = [];
-          let currentWidth = 0;
-          for (const run of runs) {
-            for (const word of String(run.text).split(/\s+/).filter(Boolean)) {
-              let wordWidth = 0;
-              for (const ch of word) wordWidth += aiPdfCharWidth(ch, size, run.bold);
-              if (current.length) {
-                const spaceWidth = aiPdfCharWidth(" ", size, current[current.length - 1].bold);
-                if (currentWidth + spaceWidth + wordWidth > maxWidth) {
-                  lines.push(current);
-                  current = [];
-                  currentWidth = 0;
-                } else {
-                  current.push({ text: " ", bold: run.bold });
-                  currentWidth += spaceWidth;
-                }
-              }
-              current.push({ text: word, bold: run.bold });
-              currentWidth += wordWidth;
-            }
-          }
-          if (current.length) lines.push(current);
-          for (const [index, lineRuns] of lines.entries()) {
-            items.push({ runs: lineRuns, size, lead, spaceBefore: index === 0 ? spaceBefore : 0, color, indent, italic: !!opts.italic });
-          }
-        };
-        for (const paragraph of String(bodyText || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
-          for (const line of paragraph.split("\n").map((l) => l.trim()).filter(Boolean)) {
-            let content = line;
-            let size = 11, lead = 15.5, spaceBefore = 9, color = "0.13 0.13 0.15";
-            let forcedBold = false, italic = false, indent = 0;
-            if (/^###\s+/.test(content)) { content = content.replace(/^###\s+/, ""); size = 12.5; lead = 17; spaceBefore = 12; color = "0.106 0.063 0.208"; forcedBold = true; }
-            else if (/^##\s+/.test(content)) { content = content.replace(/^##\s+/, ""); size = 14; lead = 19; spaceBefore = 14; color = "0.106 0.063 0.208"; forcedBold = true; }
-            else if (/^-\s+/.test(content)) { content = "\u00b7 " + content.replace(/^-\s+/, ""); spaceBefore = 3; indent = 10; }
-            else if (/^>\s+/.test(content)) { content = content.replace(/^>\s+/, ""); color = "0.35 0.35 0.42"; italic = true; spaceBefore = 8; indent = 10; }
-            const runs = aiPdfLineRuns(content).map((run) => ({ ...run, text: aiPdfSanitize(run.text) })).filter((run) => run.text);
-            if (!runs.length) continue;
-            if (forcedBold) addRunsBlock(runs.map((run) => ({ text: run.text, bold: true })), size, lead, spaceBefore, color, { indent });
-            else if (italic) addRunsBlock(runs.map((run) => ({ text: run.text, bold: false })), size, lead, spaceBefore, color, { indent, italic: true });
-            else addRunsBlock(runs, size, lead, spaceBefore, color, { indent });
-          }
-        }
-        if (items.length < 2) return null;
-
-        const layoutItems = [];
-        if (images.length > 1) {
-          let headingSeen = 0;
-          let photoIdx = 1;
-          for (const item of items) {
-            if (item.runs && item.size === 14 && !item.indent && !item.italic) {
-              headingSeen += 1;
-              if (headingSeen % 2 === 0 && photoIdx < images.length) {
-                const image = images[photoIdx];
-                const photoMaxW = pageW - 2 * marginX - 24;
-                const imgH = Math.min(190, photoMaxW * image.pixelH / image.pixelW);
-                const imgW = imgH === 190 ? 190 * image.pixelW / image.pixelH : photoMaxW;
-                layoutItems.push({ img: photoIdx, imgW, imgH, spaceBefore: 14 });
-                photoIdx += 1;
-              }
-            }
-            layoutItems.push(item);
-          }
-        } else {
-          layoutItems.push(...items);
-        }
-
-        const pagesItems = [[]];
-        let y = contentTop;
-        if (coverImage) y -= coverImage.drawH + 20;
-        for (const item of layoutItems) {
-          if (item.img) {
-            if (y - item.spaceBefore - item.imgH - 8 < contentBottom) {
-              pagesItems.push([]);
-              y = contentTop;
-            }
-            y -= item.spaceBefore;
-            pagesItems[pagesItems.length - 1].push({ ...item, y });
-            y -= item.imgH + 8;
-            continue;
-          }
-          if (y - item.spaceBefore - item.lead < contentBottom) {
-            pagesItems.push([]);
-            y = contentTop;
-          }
-          y -= item.spaceBefore;
-          pagesItems[pagesItems.length - 1].push({ ...item, y });
-          y -= item.lead;
-        }
-        const pageCount = pagesItems.length;
-
-        const pageContents = pagesItems.map((pageLineItems, pageIndex) => {
-          const cmds = [];
-          cmds.push(`0.106 0.063 0.208 rg 0 ${pageH - headerH} ${pageW} ${headerH} re f`);
-          cmds.push(`BT /F1 13 Tf 1 1 1 rg 1 0 0 1 ${marginX} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize("CROF \u00b7 Club Robotique Fourcade"))}) Tj ET`);
-          cmds.push(`BT /F3 9 Tf 0.545 0.827 0.933 rg 1 0 0 1 ${pageW - marginX - 76} ${pageH - 30} Tm (${aiPdfEscape(aiPdfSanitize(getLocalToday()))}) Tj ET`);
-          cmds.push(`0.133 0.827 0.933 RG 2.4 w 0 ${pageH - headerH} m ${pageW} ${pageH - headerH} l S 0 0 0 RG`);
-          if (pageIndex === 0 && coverImage) {
-            const imgX = marginX + (pageW - 2 * marginX - coverImage.drawW) / 2;
-            const imgY = contentTop - coverImage.drawH;
-            cmds.push(`0.90 0.90 0.93 rg ${(imgX + 5).toFixed(1)} ${(imgY - 5).toFixed(1)} ${coverImage.drawW.toFixed(1)} ${coverImage.drawH.toFixed(1)} re f 0 0 0 rg`);
-            cmds.push(`q ${coverImage.drawW.toFixed(1)} 0 0 ${coverImage.drawH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im0 Do Q`);
-            cmds.push(`0.106 0.063 0.208 RG 1.2 w ${imgX.toFixed(1)} ${imgY.toFixed(1)} ${coverImage.drawW.toFixed(1)} ${coverImage.drawH.toFixed(1)} re S 0 0 0 RG`);
-          }
-          for (const item of pageLineItems) {
-            if (item.img) {
-              const imgX = marginX + (pageW - 2 * marginX - item.imgW) / 2;
-              const imgY = item.y - item.imgH;
-              cmds.push(`0.90 0.90 0.93 rg ${(imgX + 4).toFixed(1)} ${(imgY - 4).toFixed(1)} ${item.imgW.toFixed(1)} ${item.imgH.toFixed(1)} re f 0 0 0 rg`);
-              cmds.push(`q ${item.imgW.toFixed(1)} 0 0 ${item.imgH.toFixed(1)} ${imgX.toFixed(1)} ${imgY.toFixed(1)} cm /Im${item.img} Do Q`);
-              cmds.push(`0.106 0.063 0.208 RG 1.1 w ${imgX.toFixed(1)} ${imgY.toFixed(1)} ${item.imgW.toFixed(1)} ${item.imgH.toFixed(1)} re S 0 0 0 RG`);
-              continue;
-            }
-            if (item.runs) {
-              let x = marginX + (item.indent || 0);
-              for (const run of item.runs) {
-                const fontName = run.bold ? "F1" : (item.italic ? "F3" : "F2");
-                cmds.push(`${item.color} rg BT /${fontName} ${item.size} Tf 1 0 0 1 ${x.toFixed(1)} ${item.y.toFixed(1)} Tm (${aiPdfEscape(run.text)}) Tj ET`);
-                let runWidth = 0;
-                for (const ch of run.text) runWidth += aiPdfCharWidth(ch, item.size, run.bold);
-                x += runWidth;
-              }
+            try { localStorage.setItem(GEMINI_MODEL_STORAGE, geminiTested); localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+            renderAiKeyStatus();
+            autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} valide : g\u00e9n\u00e9ration test\u00e9e avec \u00ab ${geminiTested} \u00bb (${listedCount} mod\u00e8le(s) list\u00e9(s)). Enregistr\u00e9e sur cet appareil.`);
+          } catch (error) {
+            const rawText = String(error?.message || error);
+            const reason = aiFriendlyError(rawText);
+            if (/HTTP 429/.test(rawText)) {
+              try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+              autoClearStatus(aiKeyStatus, "ok", /limit: 0/i.test(rawText)
+                ? `\u26a0\ufe0f Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google MAIS aucun quota gratuit n'est activ\u00e9 sur ce projet (limit: 0, probl\u00e8me connu avec les nouvelles cl\u00e9s AQ) : essayez de cr\u00e9er la cl\u00e9 depuis une autre adresse Google, ou liez un compte de facturation. Cl\u00e9 enregistr\u00e9e sur cet appareil.`
+                : `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google : quota momentan\u00e9ment atteint (plan gratuit). Attendez une minute puis lancez votre g\u00e9n\u00e9ration, elle fonctionnera. Cl\u00e9 enregistr\u00e9e sur cet appareil.`);
+            } else if (/API key not valid/i.test(rawText)) {
+              autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l'ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
             } else {
-              cmds.push(`${item.color} rg BT /${item.font} ${item.size} Tf 1 0 0 1 ${marginX} ${item.y.toFixed(1)} Tm (${aiPdfEscape(item.line)}) Tj ET`);
+              autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. R\u00e9essayez dans quelques instants, ou cliquez \u00ab Effacer \u00bb puis recollez la cl\u00e9 depuis aistudio.google.com/apikey.`);
             }
           }
-          cmds.push(`0.78 0.78 0.82 RG 0.8 w ${marginX} 52 m ${pageW - marginX} 52 l S 0 0 0 RG`);
-          cmds.push(`BT /F3 8 Tf 0.45 0.45 0.5 rg 1 0 0 1 ${marginX} 40 Tm (${aiPdfEscape(aiPdfSanitize("Article g\u00e9n\u00e9r\u00e9 par l\u2019assistant IA du CROF"))}) Tj ET`);
-          cmds.push(`BT /F3 8 Tf 0.45 0.45 0.5 rg 1 0 0 1 ${pageW - marginX - 52} 40 Tm (${aiPdfEscape(aiPdfSanitize(`Page ${pageIndex + 1}/${pageCount}`))}) Tj ET`);
-          return cmds.join("\n");
+          btnAiKeyTest.disabled = false;
         });
-
-        const firstPageObjNum = 6 + images.length;
-        const objects = [
-          "<< /Type /Catalog /Pages 2 0 R >>",
-          `<< /Type /Pages /Kids [${pageContents.map((_, i) => `${firstPageObjNum + i * 2} 0 R`).join(" ")}] /Count ${pageCount} >>`,
-          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
-        ];
-        for (const image of images) {
-          objects.push({
-            dict: `<< /Type /XObject /Subtype /Image /Width ${image.pixelW} /Height ${image.pixelH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>`,
-            streamBytes: image.bytes
-          });
-        }
-        const xobjectRefs = images.map((_, i) => `/Im${i} ${6 + i} 0 R`).join(" ");
-        pageContents.forEach((content, i) => {
-          objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${images.length ? ` /XObject << ${xobjectRefs} >>` : ""} >> /Contents ${firstPageObjNum + i * 2 + 1} 0 R >>`);
-          objects.push({
-            dict: `<< /Length ${latin1Bytes(content).length} >>`,
-            streamBytes: latin1Bytes(content)
-          });
-        });
-
-        const chunks = [];
-        let total = 0;
-        const push = (data) => {
-          const bytes = typeof data === "string" ? latin1Bytes(data) : data;
-          chunks.push(bytes);
-          total += bytes.length;
+      }
+      if (btnAiKeyClear) {
+        btnAiKeyClear.onclick = () => {
+          if (aiKeyInput) aiKeyInput.value = "";
+          try { localStorage.removeItem(GEMINI_KEY_STORAGE); localStorage.removeItem(GEMINI_MODEL_STORAGE); } catch (_) {}
+          if (aiKeyStatus) {
+            aiKeyStatus.className = "field-hint";
+            aiKeyStatus.textContent = "Champ et ancienne cl\u00e9 effac\u00e9s : collez la nouvelle cl\u00e9 (Ctrl+V) puis cliquez \u00ab Tester la cl\u00e9 \u00bb.";
+          }
         };
-        push("%PDF-1.4\n");
-        const offsets = [];
-        objects.forEach((obj, index) => {
-          offsets.push(total);
-          push(`${index + 1} 0 obj\n`);
-          if (obj && typeof obj === "object") {
-            push(`${obj.dict}\nstream\n`);
-            push(obj.streamBytes);
-            push("\nendstream\n");
-          } else {
-            push(`${obj}\n`);
-          }
-          push("endobj\n");
-        });
-        const xrefPos = total;
-        push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`);
-        for (const offset of offsets) push(`${String(offset).padStart(10, "0")} 00000 n \n`);
-        push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
-        return new File(chunks, "article-ia.pdf", { type: "application/pdf" });
       }
 
-      function makeAiCoverCanvas(title, photoImg) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 1200;
-        canvas.height = 630;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-          if (photoImg) {
-            ctx.filter = "saturate(1.15) contrast(1.06) brightness(1.02)";
-            const photoRatio = photoImg.width / photoImg.height;
-            const canvasRatio = 1200 / 630;
-            let drawWidth = 1200;
-            let drawHeight = 630;
-            let drawX = 0;
-            let drawY = 0;
-            if (photoRatio > canvasRatio) {
-              drawHeight = 630;
-              drawWidth = 630 * photoRatio;
-              drawX = (1200 - drawWidth) / 2;
-            } else {
-              drawWidth = 1200;
-              drawHeight = 1200 / photoRatio;
-              drawY = (630 - drawHeight) / 2;
-            }
-            ctx.drawImage(photoImg, drawX, drawY, drawWidth, drawHeight);
-            ctx.filter = "none";
-            const shade = ctx.createLinearGradient(0, 0, 0, 630);
-            shade.addColorStop(0, "rgba(10, 6, 26, 0.55)");
-            shade.addColorStop(0.45, "rgba(10, 6, 26, 0.18)");
-            shade.addColorStop(1, "rgba(10, 6, 26, 0.82)");
-            ctx.fillStyle = shade;
-            ctx.fillRect(0, 0, 1200, 630);
-          } else {
-            const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
-            gradient.addColorStop(0, "#1b1035");
-            gradient.addColorStop(1, "#3b1d6e");
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, 1200, 630);
-            ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
-            ctx.beginPath(); ctx.arc(1050, 110, 150, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(130, 545, 110, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = "#22d3ee";
-          ctx.font = "bold 44px system-ui, sans-serif";
-          ctx.fillText("CROF", 70, 92);
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "bold 50px system-ui, sans-serif";
-          const words = String(title || "Nouvelle annonce").split(/\s+/);
-          let line = "";
-          let lineY = 300;
-          for (const word of words) {
-            const test = line ? `${line} ${word}` : word;
-            if (ctx.measureText(test).width > 1040 && line) {
-              ctx.fillText(line, 70, lineY);
-              line = word;
-              lineY += 62;
-              if (lineY > 550) break;
-            } else {
-              line = test;
-            }
-          }
-          if (line && lineY <= 550) ctx.fillText(line, 70, lineY);
-          return canvas;
-      }
-
-      function makeAiCoverFile(title, photoImg) {
-        return new Promise((resolve) => {
-          const canvas = makeAiCoverCanvas(title, photoImg);
-          if (!canvas) { resolve(null); return; }
-          canvas.toBlob((blob) => {
-            resolve(blob ? new File([blob], "annonce-ia.png", { type: "image/png" }) : null);
-          }, "image/png");
-        });
-      }
 
       const aiReviewSection = document.getElementById("ai-review");
       const aiReviewBox = document.getElementById("ai-review-box");
@@ -1514,7 +722,7 @@
             }
           }
         }
-        const engineLine = `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 R\u00e9dig\u00e9 par le moteur local du site.</p>`;
+        const engineLine = `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 ${aiReviewState.engine === "gemini" ? "R\u00e9dig\u00e9 par l'IA Gemini (votre cl\u00e9 API)." : "R\u00e9dig\u00e9 par le moteur local du site."}</p>`;
         aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${engineLine}${blocks.join("")}`;
       };
 
@@ -1597,10 +805,23 @@
           let revised = null;
           let revisedByAi = false;
           let reviseError = "";
+          const reviseGeminiKey = typeof geminiGetKey === "function" ? geminiGetKey() : "";
+          if (reviseGeminiKey) {
+            try {
+              revised = await callGeminiRevise(reviseGeminiKey, draft, instruction);
+              revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
+              if (!String(revised.titre || "").trim() || !String(revised.texte || "").trim()) revised = null;
+              if (revised) revisedByAi = true;
+            } catch (reviseGeminiError) {
+              revised = null;
+              reviseError = aiFriendlyError(reviseGeminiError?.message || reviseGeminiError);
+            }
+          }
           if (!revised) revised = reviseLocalDraft(draft, instruction);
           revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
           if (applyAiDraft(revised)) {
-            if (reviseError) setAiEditStatus(`Modification appliqu\u00e9e par le moteur local (IA indisponible : ${reviseError}).`, "err");
+            if (revisedByAi) setAiEditStatus("Modification appliqu\u00e9e par l'IA Gemini (votre cl\u00e9). \u2713");
+            else if (reviseError) setAiEditStatus(`Modification appliqu\u00e9e par le moteur local (Gemini indisponible : ${reviseError}).`, "err");
             if (aiEditInstruction) aiEditInstruction.value = "";
           } else {
             setAiEditStatus("La r\u00e9vision a \u00e9chou\u00e9 : r\u00e9essayez avec une autre formulation.", "err");
@@ -1647,6 +868,21 @@
             ]);
           };
           stopAiTicker();
+          let aiEngine = "local";
+          const geminiKey = typeof geminiGetKey === "function" ? geminiGetKey() : "";
+          if (geminiKey) {
+            try {
+              draft = await callGeminiDraft(geminiKey, extractAiSubject(topic), (label) => setAiStatus(label), (pass2Draft) => {
+                if (!photosPromise) photosPromise = startPhotoSearch(pass2Draft);
+              });
+              draft = sanitizeAiDraft(draft, topic);
+              if (!String(draft.titre || "").trim() || !String(draft.texte || "").trim()) draft = null;
+              if (draft) aiEngine = "gemini";
+            } catch (geminiError) {
+              draft = null;
+              setAiStatus(`Gemini indisponible (${aiFriendlyError(geminiError?.message || geminiError)}) : rédaction par le moteur local du site…`, "err");
+            }
+          }
           if (!draft) draft = draftLocalAnnouncement(topic);
           draft = sanitizeAiDraft(draft, topic);
           const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
@@ -1709,7 +945,7 @@
             }
           }
 
-          aiReviewState.engine = "local";
+          aiReviewState.engine = aiEngine;
           aiReviewState.draft = { titre, sujet, texte, tags: cleanTags };
           aiReviewState.topic = topic;
           aiReviewState.coverPhoto = coverPhoto;
@@ -1717,7 +953,9 @@
           aiReviewState.pdfUrl = aiPdfFile ? URL.createObjectURL(aiPdfFile) : "";
           aiGenerateButton.disabled = false;
           renderAiReview();
-          setAiStatus("Article pr\u00eat (r\u00e9dig\u00e9 par le moteur local du site) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification.");
+          setAiStatus(aiEngine === "gemini"
+            ? "Article pr\u00eat (r\u00e9dig\u00e9 par l'IA Gemini avec votre cl\u00e9) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
+            : "Article pr\u00eat (r\u00e9dig\u00e9 par le moteur local du site) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification.");
         });
       }
 

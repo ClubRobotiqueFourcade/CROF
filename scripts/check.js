@@ -30,7 +30,7 @@ function syntaxCheckFile(file) {
   else ok("syntaxe " + file);
 }
 
-const appChunks = ["app-shared.js", "app-boot.js", "app-core.js", "app-admin.js", "app-cards.js", "app-sidebar.js", "app-feed.js", "app-ui.js"];
+const appChunks = ["app-shared.js", "app-boot.js", "app-core.js", "app-admin.js", "app-cards.js", "app-sidebar.js", "app-feed.js", "app-gemini.js", "app-ai.js", "app-ui.js"];
 for (const chunk of appChunks) {
   try {
     syntaxCheckFile(chunk);
