@@ -325,6 +325,35 @@
       return [...membersByName.values()].sort((a, b) => a.localeCompare(b, "fr"));
     }
 
+    const NEW_POSTS_SEEN_KEY = "crf_last_seen_posts_v1";
+
+    function getLastSeenPostsTimestamp() {
+      try {
+        const value = Number(localStorage.getItem(NEW_POSTS_SEEN_KEY));
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function updateNewPostsBadge() {
+      const badge = document.getElementById("side-new-posts-badge");
+      if (!badge) return;
+      let seen = getLastSeenPostsTimestamp();
+      if (!seen) {
+        seen = Date.now();
+        try { localStorage.setItem(NEW_POSTS_SEEN_KEY, String(seen)); } catch {}
+      }
+      const newCount = POSTS.filter((post) => getPostPublishedTimestamp(post) > seen).length;
+      badge.hidden = newCount === 0;
+      if (newCount) badge.textContent = newCount > 9 ? "9+" : String(newCount);
+    }
+
+    function markAllPostsSeen() {
+      try { localStorage.setItem(NEW_POSTS_SEEN_KEY, String(Date.now())); } catch {}
+      updateNewPostsBadge();
+    }
+
     function renderSidebarLists() {
       const membres = getAllMembers();
       const sideMembersEl = document.getElementById("side-members-list");
@@ -365,6 +394,7 @@
       const sideBlogsEl = document.getElementById("side-blogs-list");
       const sideBlogsCount = document.getElementById("side-blogs-count");
       if (sideBlogsCount) sideBlogsCount.textContent = String(POSTS.length);
+      updateNewPostsBadge();
 
       const recentPosts = sortPostsNewestFirst([...POSTS]).slice(0, 6);
 
