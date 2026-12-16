@@ -4407,7 +4407,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             detail = String(errPayload?.error?.message || "").replace(/\s+/g, " ").trim().slice(0, 140);
             const quotaId = (errPayload?.error?.details || []).map((d) => String(d?.quotaId || "")).find((q) => q);
             const retryDelay = (errPayload?.error?.details || []).map((d) => String(d?.retryDelay || "")).find((r) => r);
-            quotaInfo = [quotaId ? `quotaId=${quotaId}` : "", retryDelay ? `retryDelay=${retryDelay}` : ""].filter(Boolean).join(" ");
+            const detailsText = JSON.stringify(errPayload?.error?.details || []);
+            const zeroLimit = /limit: 0(?![.\d])/.test(String(errPayload?.error?.message || "")) || /"limit":\s*"?0"?(?![.\d])/.test(detailsText);
+            quotaInfo = [zeroLimit ? "limit=0" : "", quotaId ? `quotaId=${quotaId}` : "", retryDelay ? `retryDelay=${retryDelay}` : ""].filter(Boolean).join(" ");
           } catch (_) {}
           throw new Error(`HTTP ${response.status}${quotaInfo ? ` ${quotaInfo}` : ""}${detail ? ` : ${detail}` : ""}`);
         }
@@ -4599,7 +4601,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
         if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le IA accessible avec cette cl\u00e9, v\u00e9rifiez-la sur aistudio.google.com/apikey${withDetail}`;
         if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
         if (/HTTP 429/.test(text)) {
-          if (/limit: 0/i.test(text)) return `Google n’a activé aucun quota gratuit sur ce projet (limit: 0, connu avec les nouvelles clés AQ) : essayez une autre adresse Google pour créer la clé, ou liez un compte de facturation${withDetail}`;
+          if (/limit: 0|limit=0/i.test(text)) return `Google n’a activé aucun quota gratuit sur ce projet (limit: 0, connu avec les nouvelles clés AQ) : essayez une autre adresse Google pour créer la clé, ou liez un compte de facturation${withDetail}`;
           if (/PerDay/i.test(text)) return `quota journalier du plan gratuit épuisé : le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique), ou créez une clé gratuite dans un NOUVEAU projet sur aistudio.google.com/apikey (le quota est partagé par projet, pas par clé)${withDetail}`;
           return `quota de l\u2019API momentan\u00e9ment atteint (le plan gratuit se recharge chaque minute)${withDetail}`;
         }
@@ -5433,7 +5435,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               usedMistral = true;
             } catch (error) {
               const rawGenError = String(error?.message || error);
-              if (/HTTP 429/.test(rawGenError) && (/limit: 0/i.test(rawGenError) || /PerDay/i.test(rawGenError))) {
+              if (/HTTP 429/.test(rawGenError) && (/limit: 0|limit=0/i.test(rawGenError) || /PerDay/i.test(rawGenError))) {
                 stopAiTicker();
                 try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (_) {}
                 const dailyDetail = rawGenError.includes(" : ") ? rawGenError.split(" : ").slice(1).join(" : ") : "";
@@ -5458,7 +5460,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
                     const retryRaw = String(retryError?.message || retryError);
                     mistralError = aiFriendlyError(retryRaw);
                     console.warn("IA indisponible après nouvel essai, rédaction locale :", retryError);
-                    if (!/HTTP 429/.test(retryRaw) || /limit: 0|PerDay/i.test(retryRaw)) break;
+                    if (!/HTTP 429/.test(retryRaw) || /limit: 0|limit=0|PerDay/i.test(retryRaw)) break;
                   }
                 }
               } else {
