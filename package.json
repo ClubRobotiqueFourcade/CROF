@@ -1,0 +1,12 @@
+{
+  "name": "crof-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site du Club Robotique Fourcade (CROF)",
+  "scripts": {
+    "test": "node tests/run-all.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
