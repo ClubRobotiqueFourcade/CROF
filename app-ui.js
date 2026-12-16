@@ -669,6 +669,10 @@
               autoClearStatus(aiKeyStatus, "ok", /limit: 0/i.test(rawText)
                 ? `\u26a0\ufe0f Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google MAIS aucun quota gratuit n'est activ\u00e9 sur ce projet (limit: 0, probl\u00e8me connu avec les nouvelles cl\u00e9s AQ) : essayez de cr\u00e9er la cl\u00e9 depuis une autre adresse Google, ou liez un compte de facturation. Cl\u00e9 enregistr\u00e9e sur cet appareil.`
                 : `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google : quota momentan\u00e9ment atteint (plan gratuit). Attendez une minute puis lancez votre g\u00e9n\u00e9ration, elle fonctionnera. Cl\u00e9 enregistr\u00e9e sur cet appareil.`);
+            } else if (/HTTP 5\d\d|high demand|overloaded/i.test(rawText)) {
+              try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+              renderAiKeyStatus();
+              autoClearStatus(aiKeyStatus, "ok", `\u2705 Cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} accept\u00e9e par Google : les serveurs de l'IA sont momentan\u00e9ment surcharg\u00e9s (demande tr\u00e8s forte, c'est temporaire). Cl\u00e9 enregistr\u00e9e sur cet appareil : r\u00e9essaie la g\u00e9n\u00e9ration dans quelques minutes.`);
             } else if (/API key not valid/i.test(rawText)) {
               autoClearStatus(aiKeyStatus, "err", `\u274c Test \u00e9chou\u00e9 avec la cl\u00e9 ${key.slice(0, 6)}\u2026${key.slice(-4)} : ${reason}. Si vous venez de cr\u00e9er une nouvelle cl\u00e9, ce champ contenait s\u00fbrement encore l'ancienne : cliquez \u00ab Effacer \u00bb, collez la nouvelle cl\u00e9 puis re-testez.`);
             } else {
