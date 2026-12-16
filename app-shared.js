@@ -663,6 +663,7 @@ function mergeRealtimePostRow(row) {
   if (!post.id || deletedPostIds.has(post.id) || deletingPostIds.has(post.id)) return true;
   const index = POSTS.findIndex((item) => String(item.id) === post.id);
   if (index >= 0 && pendingSyncIds.has(post.id)) return true;
+  if (index >= 0 && !isAdminMembre() && creatorEditedIds.has(post.id)) return true;
   if (index >= 0 && JSON.stringify(POSTS[index]) === JSON.stringify(post)) return true;
   if (index >= 0) POSTS[index] = post;
   else POSTS.push(post);
