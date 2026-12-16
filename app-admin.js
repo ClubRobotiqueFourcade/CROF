@@ -1,3 +1,9 @@
+    function attachmentCacheKey(post) {
+      const file = post && typeof post.fichier === "object" ? post.fichier : null;
+      const id = String(post?.id || "");
+      return `${id}|${String(file?.nom || file?.name || "")}|${Number(file?.taille ?? file?.size ?? 0) || 0}`;
+    }
+
     async function prefetchPostAttachments() {
       if (!CLOUD_POSTS_ENABLED || attachmentPrefetchInFlight) return;
       attachmentPrefetchInFlight = true;
@@ -5,7 +11,9 @@
         await new Promise((resolve) => setTimeout(resolve, 1500));
         for (const post of POSTS) {
           const postId = String(post.id || "");
-          if (!postId || attachmentUrlCache.has(postId)) continue;
+          if (!postId) continue;
+          const cacheKey = attachmentCacheKey(post);
+          if (attachmentUrlCache.has(cacheKey)) continue;
           const info = getPostFileInfo(post);
           if (!info.name || info.href) continue;
           try {
@@ -14,7 +22,7 @@
             const attachment = typeof data === "string" ? JSON.parse(data) : data;
             const href = attachment?.dataUrl || attachment?.href || attachment?.url || "";
             if (href && href.startsWith("data:")) {
-              cacheAttachmentUrl(postId, URL.createObjectURL(dataUrlToBlob(href)));
+              cacheAttachmentUrl(cacheKey, URL.createObjectURL(dataUrlToBlob(href)));
             }
           } catch (prefetchError) {
             console.warn("Préchargement du fichier joint impossible :", prefetchError);
@@ -45,7 +53,7 @@
         openFileInfo(info, postId);
         return;
       }
-      const cachedUrl = attachmentUrlCache.get(postId);
+      const cachedUrl = attachmentUrlCache.get(attachmentCacheKey(post));
       if (cachedUrl) {
         openFileInfo({ ...info, href: cachedUrl }, postId);
         return;
@@ -68,7 +76,7 @@
         let fileUrl = href;
         if (href.startsWith("data:")) {
           fileUrl = URL.createObjectURL(dataUrlToBlob(href));
-          cacheAttachmentUrl(postId, fileUrl);
+          cacheAttachmentUrl(attachmentCacheKey(post), fileUrl);
         }
         lastFileStatusMessage = "";
         openFileInfo({ ...info, href: fileUrl }, postId);

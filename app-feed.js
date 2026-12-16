@@ -289,6 +289,8 @@
         if (wasMine) {
           const { error } = await supabaseClient.from("post_likes").delete().eq("post_id", id).eq("voter_id", voterId);
           if (error) throw error;
+          pendingLikes.delete(id);
+          persistPendingLikes();
         } else {
           const { error } = await supabaseClient.from("post_likes").insert({ post_id: id, voter_id: voterId });
           if (error) throw error;
