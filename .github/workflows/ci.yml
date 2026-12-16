@@ -15,3 +15,7 @@ jobs:
           node-version: 20
       - name: Verifications statiques (syntaxe, IDs, secrets)
         run: node scripts/check.js
+      - name: Installation des dependances
+        run: npm ci
+      - name: Tests (smoke rendu + tests unitaires)
+        run: npm test
