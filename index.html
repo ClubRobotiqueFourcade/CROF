@@ -3,7 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Le site du Club Robotique Fourcade : annonces, projets, tutoriels et vie du club." />
+  <meta name="theme-color" content="#0a0208" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CROF — Club Robotique Fourcade" />
+  <meta property="og:title" content="CROF — Club Robotique Fourcade" />
+  <meta property="og:description" content="Annonces, projets et vie du club : retrouve toutes les actualités du CROF." />
+  <meta property="og:url" content="https://clubrobotiquefourcade.github.io/CROF/" />
+  <meta property="og:image" content="https://clubrobotiquefourcade.github.io/CROF/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CROF — Club Robotique Fourcade" />
+  <meta name="twitter:description" content="Annonces, projets et vie du club." />
+  <meta name="twitter:image" content="https://clubrobotiquefourcade.github.io/CROF/assets/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>CROF-ClubRobotiqueFourcade — Annonces</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -419,6 +435,13 @@
     </div>
   </div>
 
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app-shared.js?v=20261214-54"></script>
 <script src="app-boot.js?v=20261214-54"></script>
