@@ -844,18 +844,6 @@
             return;
           }
           aiGenerateButton.disabled = true;
-          let aiTicker = null;
-          const startAiTicker = () => {
-            const startedAt = Date.now();
-            let currentLabel = "R\u00e9daction de l\u2019annonce en cours\u2026";
-            setAiStatus(currentLabel);
-            aiTicker = setInterval(() => {
-              setAiStatus(`${currentLabel} (${Math.round((Date.now() - startedAt) / 1000)} s)`);
-            }, 1000);
-            return (label) => { currentLabel = label; };
-          };
-          const stopAiTicker = () => { if (aiTicker) { clearInterval(aiTicker); aiTicker = null; } };
-          let tickStep = startAiTicker();
           let draft = null;
           let photosPromise = null;
           const startPhotoSearch = (pass2Draft) => {
@@ -872,7 +860,6 @@
               fetchAiGalleryDataUrls(photoQueries.slice(1), galleryRoom)
             ]);
           };
-          stopAiTicker();
           let aiEngine = "local";
           const geminiKey = typeof geminiGetKey === "function" ? geminiGetKey() : "";
           if (geminiKey) {
@@ -920,7 +907,15 @@
           renderActuPreview();
 
           setAiStatus("Recherche des photos illustrant le th\u00e8me\u2026");
-          const [coverPhoto, galleryPhotos] = await (photosPromise || startPhotoSearch(draft));
+          let coverPhoto = null;
+          let galleryPhotos = [];
+          try {
+            const foundPhotos = await (photosPromise || startPhotoSearch(draft));
+            coverPhoto = foundPhotos[0] || null;
+            galleryPhotos = Array.isArray(foundPhotos[1]) ? foundPhotos[1] : [];
+          } catch (photoSearchError) {
+            console.warn("Recherche de photos IA impossible :", photoSearchError);
+          }
           const coverFile = await makeAiCoverFile(titre, coverPhoto);
           if (coverFile) {
             const coverInputElement = document.getElementById("a-cover");
@@ -938,7 +933,12 @@
             renderActuPreview();
           }
           setAiStatus("Pr\u00e9paration de l\u2019article en PDF\u2026");
-          const aiPdfFile = await buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, coverPhoto), galleryPhotos);
+          let aiPdfFile = null;
+          try {
+            aiPdfFile = await buildAiPdfFile(titre, sujet, texte, state.profileName, makeAiCoverCanvas(titre, coverPhoto), galleryPhotos);
+          } catch (pdfError) {
+            console.warn("PDF IA impossible :", pdfError);
+          }
           if (aiPdfFile) {
             const attachmentInputElement = document.getElementById("a-attachment");
             if (attachmentInputElement) {

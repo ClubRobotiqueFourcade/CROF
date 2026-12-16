@@ -478,7 +478,7 @@
         merged.sort((a, b) => b.score - a.score);
         if (merged.length) return merged.map((candidate) => candidate.url);
         for (const attempt of attempts.slice(4)) {
-          const urls = (await searchCommonsPhotos(attempt)).map((candidate) => candidate.url);
+          const urls = (await searchCommonsPhotos(attempt).catch(() => [])).map((candidate) => candidate.url);
           if (urls.length) return urls;
         }
         return [];

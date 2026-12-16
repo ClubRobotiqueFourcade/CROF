@@ -527,6 +527,8 @@
       if (!isAdminMembre()) return;
       const id = String(postId);
       if (deletingPostIds.has(id)) return;
+      const selectedForConfirm = POSTS.find((post) => String(post.id) === id);
+      if (selectedForConfirm && !window.confirm(`Supprimer d\u00e9finitivement \u00ab ${selectedForConfirm.titre || selectedForConfirm.sujet || "#" + selectedForConfirm.id} \u00bb ? Cette action est irr\u00e9versible.`)) return;
       const postIndex = POSTS.findIndex((post) => String(post.id) === id);
       const status = document.getElementById("profile-delete-status");
       if (postIndex < 0) {
