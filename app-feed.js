@@ -26,20 +26,28 @@
         };
       });
 
-      container.querySelectorAll(".post-body.clamped").forEach((body) => {
-        const toggle = body.nextElementSibling && body.nextElementSibling.matches(".btn-text-toggle") ? body.nextElementSibling : null;
-        if (!toggle) return;
-        if (body.scrollHeight > body.clientHeight + 4) {
-          toggle.hidden = false;
-          toggle.onclick = (e) => {
-            e.stopPropagation();
-            const isExpanded = body.classList.toggle("expanded");
-            body.classList.toggle("clamped", !isExpanded);
-            toggle.innerHTML = isExpanded ? "R&eacute;duire &uarr;" : "Tout afficher &darr;";
-          };
-        } else {
-          body.classList.remove("clamped");
+      container.querySelectorAll(".btn-text-toggle").forEach((toggle) => {
+        const body = toggle.previousElementSibling;
+        if (!body || !body.matches(".post-body")) return;
+        if (!body.classList.contains("expanded")) {
+          if (body.scrollHeight > body.clientHeight + 4) {
+            toggle.hidden = false;
+          } else {
+            body.classList.remove("clamped");
+            return;
+          }
         }
+        toggle.onclick = (e) => {
+          e.stopPropagation();
+          const isExpanded = body.classList.toggle("expanded");
+          body.classList.toggle("clamped", !isExpanded);
+          toggle.innerHTML = isExpanded ? "R&eacute;duire &uarr;" : "Tout afficher &darr;";
+          const id = toggle.dataset.textToggle;
+          if (id) {
+            if (isExpanded) state.expandedPosts.add(String(id));
+            else state.expandedPosts.delete(String(id));
+          }
+        };
       });
 
       container.querySelectorAll(".info-membre").forEach((inp) => {

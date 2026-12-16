@@ -42,6 +42,13 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
+    function postBodyHTML(p) {
+      const expanded = state.expandedPosts.has(String(p.id));
+      const cls = expanded ? "post-body expanded" : "post-body clamped";
+      const label = expanded ? "R&eacute;duire &uarr;" : "Tout afficher &darr;";
+      return `<p class="${cls}">${esc(p.texte)}</p><button type="button" class="btn-text-toggle" data-text-toggle="${esc(p.id)}"${expanded ? "" : " hidden"}>${label}</button>`;
+    }
+
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -182,7 +189,7 @@
           ${(Array.isArray(p.photos) && p.photos.length) ? `<section class="post-gallery" aria-label="Photos supplémentaires de l'annonce">${p.photos.map((src, i) => `<img class="gallery-thumb" src="${esc(src)}" alt="Photo ${i + 2} de l'annonce" loading="lazy" decoding="async">`).join("")}</section>` : ""}
           ${p.titre ? `<h2 class="${titleClass}">${esc(p.titre)}</h2>` : ""}
 ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-          ${p.texte ? `<p class="post-body clamped">${esc(p.texte)}</p><button type="button" class="btn-text-toggle" data-text-toggle="${esc(p.id)}" hidden>Tout afficher &darr;</button>` : ""}
+          ${p.texte ? postBodyHTML(p) : ""}
           ${infosHTML}
           ${tagsHTML}
           <div class="post-bot">

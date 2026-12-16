@@ -2109,5 +2109,27 @@
         if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
       }
 
+      let deferredInstallPrompt = null;
+      const installButton = document.getElementById("btn-install-app");
+      if (installButton) {
+        if (window.matchMedia("(display-mode: standalone)").matches) installButton.hidden = true;
+        window.addEventListener("beforeinstallprompt", (event) => {
+          event.preventDefault();
+          deferredInstallPrompt = event;
+          installButton.hidden = false;
+        });
+        installButton.addEventListener("click", async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try { await deferredInstallPrompt.userChoice; } catch (_) {}
+          deferredInstallPrompt = null;
+          installButton.hidden = true;
+        });
+        window.addEventListener("appinstalled", () => {
+          deferredInstallPrompt = null;
+          installButton.hidden = true;
+        });
+      }
+
       window.addEventListener("beforeunload", revokeAllBlobUrls);
     });
