@@ -808,6 +808,7 @@
       margin: 0;
       font-size: 1.02rem;
       font-weight: 700;
+      line-height: 1.3;
       color: #ffffff;
     }
 
@@ -856,6 +857,7 @@
       margin: 0;
       font-size: 1.25rem;
       font-weight: 700;
+      line-height: 1.3;
       color: #ffffff;
     }
 
@@ -1850,6 +1852,7 @@
       font-size: 1.15rem;
       font-weight: 700;
       color: #ffffff;
+      line-height: 1.3;
       letter-spacing: -0.015em;
     }
 
@@ -2603,6 +2606,8 @@ html[data-theme="light"] #profile-post-delete-box {
   background: rgba(254, 242, 242, .76);
 }
 html[data-theme="light"] .side-blog-title { color: #172033; }
+html[data-theme="light"] .side-blog-card:hover .side-blog-arrow { color: #172033; }
+html[data-theme="light"] .post-sujet { color: #9d174d; border-color: rgba(157, 23, 77, .25); }
 html[data-theme="blue"] .sidebar {
   border-color: rgba(96, 165, 250, .2);
   background: rgba(6, 17, 34, .97);
