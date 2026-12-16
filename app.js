@@ -5273,7 +5273,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           }
         }
         const engineLine = aiReviewState.engine === "local"
-          ? `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 R\u00e9dig\u00e9 par le moteur local simple \u2014 collez et testez votre cl\u00e9 \u00e0 l\u2019\u00e9tape 2 pour la r\u00e9daction IA compl\u00e8te.</p>`
+          ? `<p style="margin:2px 0 8px;font-size:12px;color:#f0b429;">\ud83e\udd16 R\u00e9dig\u00e9 par le moteur local du site.</p>`
           : `<p style="margin:2px 0 8px;font-size:12px;color:#6ee7c8;">\ud83e\udd16 R\u00e9dig\u00e9 par l\u2019IA Gemini : faits Wikip\u00e9dia, plan raisonneur, auto-critique.</p>`;
         aiReviewBox.innerHTML = `<p style="margin:4px 0;font-weight:700;">${escapeAiHtml(draft.titre)}</p><p style="margin:4px 0;color:#b8a6e8;">${escapeAiHtml(draft.sujet)}</p>${engineLine}${blocks.join("")}`;
       };
@@ -5353,32 +5353,12 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
             return;
           }
           btnAiApplyEdit.disabled = true;
-          setAiEditStatus("L\u2019IA r\u00e9vise l\u2019article en profondeur\u2026");
-          const apiKey = aiKeyInput ? sanitizeAiKey(aiKeyInput.value) : "";
+          setAiEditStatus("R\u00e9vision de l\u2019article en cours\u2026");
           let revised = null;
           let revisedByAi = false;
           let reviseError = "";
-          if (apiKey) {
-            try {
-              revised = await callMistralRevise(apiKey, draft, instruction);
-              revisedByAi = true;
-            } catch (error) {
-              reviseError = aiFriendlyError(error?.message || error);
-              console.warn("R\u00e9vision IA indisponible, r\u00e9vision locale :", error);
-            }
-          }
           if (!revised) revised = reviseLocalDraft(draft, instruction);
           revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
-          if (revisedByAi) {
-            const qualityNotes = aiQualityIssues(revised);
-            if (qualityNotes.length) {
-              setAiEditStatus("Contr\u00f4le qualit\u00e9 de la r\u00e9vision\u2026");
-              try {
-                const boosted = await callMistralRevise(apiKey, revised, qualityNotes.join(" ; "));
-                revised = sanitizeAiDraft(boosted, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
-              } catch (_) {}
-            }
-          }
           if (applyAiDraft(revised)) {
             if (reviseError) setAiEditStatus(`Modification appliqu\u00e9e par le moteur local (IA indisponible : ${reviseError}).`, "err");
             if (aiEditInstruction) aiEditInstruction.value = "";
@@ -5413,7 +5393,6 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           let draft = null;
           let usedMistral = false;
           let mistralError = "";
-          const apiKey = aiKeyInput ? sanitizeAiKey(aiKeyInput.value) : "";
           let photosPromise = null;
           const startPhotoSearch = (pass2Draft) => {
             const aiImageWords = [...new Set((Array.isArray(pass2Draft.image_mots) ? pass2Draft.image_mots : []).map((w) => String(w).trim()).filter(Boolean))];
@@ -5429,59 +5408,9 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
               fetchAiGalleryDataUrls(photoQueries.slice(1), galleryRoom)
             ]);
           };
-          if (apiKey) {
-            try {
-              draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
-              usedMistral = true;
-            } catch (error) {
-              const rawGenError = String(error?.message || error);
-              if (/HTTP 429/.test(rawGenError) && (/limit: 0|limit=0/i.test(rawGenError) || /PerDay/i.test(rawGenError))) {
-                stopAiTicker();
-                try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (_) {}
-                const dailyDetail = rawGenError.includes(" : ") ? rawGenError.split(" : ").slice(1).join(" : ") : "";
-                mistralError = /limit: 0/i.test(rawGenError)
-                  ? `Google n’a activé aucun quota gratuit sur ce projet (limit: 0, problème connu avec les nouvelles clés AQ) — ce n’est pas un épuisement : créez la clé depuis une autre adresse Google, ou liez un compte de facturation sur aistudio.google.com/apikey (détail : ${dailyDetail || "non précisé"})`
-                  : `quota journalier du plan gratuit épuisé pour aujourd’hui — le compteur se remet à zéro vers 9 h du matin en France (détail : ${dailyDetail || "non précisé"})`;
-              } else if (/HTTP 429/.test(rawGenError)) {
-                stopAiTicker();
-                for (const quotaWait of [60, 90, 120]) {
-                  const quotaTry = quotaWait === 60 ? 1 : quotaWait === 90 ? 2 : 3;
-                  for (let quotaRemaining = quotaWait; quotaRemaining > 0; quotaRemaining -= 1) {
-                    setAiStatus(`Quota de l’IA momentanément atteint : nouvel essai automatique dans ${quotaRemaining} s… (essai ${quotaTry}/3, votre clé est valide)`);
-                    await new Promise((resolve) => setTimeout(resolve, 1000));
-                  }
-                  setAiStatus(`Nouvel essai de rédaction par l’IA (essai ${quotaTry}/3)…`);
-                  tickStep = startAiTicker();
-                  try {
-                    draft = await callMistralDraft(apiKey, topic, (stepLabel) => tickStep(stepLabel), (pass2Draft) => { photosPromise = startPhotoSearch(pass2Draft); });
-                    usedMistral = true;
-                    break;
-                  } catch (retryError) {
-                    const retryRaw = String(retryError?.message || retryError);
-                    mistralError = aiFriendlyError(retryRaw);
-                    console.warn("IA indisponible après nouvel essai, rédaction locale :", retryError);
-                    if (!/HTTP 429/.test(retryRaw) || /limit: 0|limit=0|PerDay/i.test(retryRaw)) break;
-                  }
-                }
-              } else {
-                mistralError = aiFriendlyError(rawGenError);
-                console.warn("IA indisponible, r\u00e9daction locale :", error);
-              }
-            }
-          }
           stopAiTicker();
           if (!draft) draft = draftLocalAnnouncement(topic);
           draft = sanitizeAiDraft(draft, topic);
-          if (usedMistral) {
-            const qualityNotes = aiQualityIssues(draft);
-            if (qualityNotes.length) {
-              setAiStatus("Article \u00e0 renforcer : compl\u00e9tion automatique\u2026");
-              try {
-                const boosted = await callMistralRevise(apiKey, draft, qualityNotes.join(" ; "));
-                draft = sanitizeAiDraft(boosted, topic);
-              } catch (_) {}
-            }
-          }
           const cleanTags = [...new Set((Array.isArray(draft.tags) ? draft.tags : [])
             .map((tag) => normalizeTag(tag))
             .filter(Boolean))].slice(0, 5);
@@ -5550,17 +5479,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
           aiReviewState.pdfUrl = aiPdfFile ? URL.createObjectURL(aiPdfFile) : "";
           aiGenerateButton.disabled = false;
           renderAiReview();
-          setAiStatus(usedMistral
-            ? "Article pr\u00eat (r\u00e9dig\u00e9 par l\u2019IA Gemini) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification."
-            : apiKey
-              ? /aucun quota gratuit/i.test(mistralError || "")
-                ? `Article prêt (moteur local — Google n’a activé aucun quota gratuit sur ce projet, ce n’est pas un épuisement) : créez la clé depuis une autre adresse Google, ou liez un compte de facturation sur aistudio.google.com/apikey pour activer les quotas gratuits.`
-              : /journalier/i.test(mistralError || "")
-                ? `Article prêt (moteur local — quota journalier gratuit de l’IA épuisé, votre clé est valide). Le compteur se remet à zéro vers 9 h du matin en France (minuit heure du Pacifique). Astuce : une nouvelle clé dans le MÊME projet partage le même quota — créez-la dans un NOUVEAU projet sur aistudio.google.com/apikey. Détail : ${mistralError}.`
-                : /quota/i.test(mistralError || "")
-                ? `Article prêt (moteur local — quota de l’IA momentanément atteint, votre clé est valide) : relancez la génération dans une minute pour la rédaction IA complète. (${mistralError})`
-                : `Article pr\u00eat (moteur local \u2014 IA indisponible : ${mistralError || "erreur inconnue"}). V\u00e9rifiez la cl\u00e9 \u00e0 l\u2019\u00e9tape 2 ci-dessus puis relancez.`
-              : "Article pr\u00eat (moteur local simple). Ajoutez une cl\u00e9 Gemini gratuite \u00e0 l\u2019\u00e9tape 2 ci-dessus pour une r\u00e9daction par l\u2019IA, bien plus riche.");
+          setAiStatus("Article pr\u00eat (r\u00e9dig\u00e9 par le moteur local du site) : v\u00e9rifiez-le ci-dessous, puis publiez ou demandez une modification.");
           if (usedMistral) aiTopicInput.value = "";
         });
       }
