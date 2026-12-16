@@ -177,6 +177,7 @@
       if (/HTTP 402/.test(text)) return "quota du plan gratuit atteint : attendez quelques minutes, ou cr\u00e9ez une nouvelle cl\u00e9 gratuite sur aistudio.google.com/apikey";
       if (/HTTP 403/.test(text)) return `acc\u00e8s refus\u00e9 : aucun mod\u00e8le IA accessible avec cette cl\u00e9, v\u00e9rifiez-la sur aistudio.google.com/apikey${withDetail}`;
       if (/HTTP 422/.test(text)) return `requ\u00eate refus\u00e9e : v\u00e9rifiez la cl\u00e9${withDetail}`;
+      if (/HTTP 5\d\d|high demand|overloaded/i.test(text)) return `les serveurs de l'IA sont momentan\u00e9ment surcharg\u00e9s (demande tr\u00e8s forte chez Google, c'est temporaire) : r\u00e9essayez dans quelques minutes${withDetail}`;
       if (/HTTP 429/.test(text)) {
         if (/limit: 0|limit=0/i.test(text)) return `Google n\u2019a activ\u00e9 aucun quota gratuit sur ce projet (limit: 0, connu avec les nouvelles cl\u00e9s AQ) : essayez une autre adresse Google pour cr\u00e9er la cl\u00e9, ou liez un compte de facturation${withDetail}`;
         if (/PerDay/i.test(text)) return `quota journalier du plan gratuit \u00e9puis\u00e9 : le compteur se remet \u00e0 z\u00e9ro vers 9 h du matin en France (minuit heure du Pacifique), ou cr\u00e9ez une cl\u00e9 gratuite dans un NOUVEAU projet sur aistudio.google.com/apikey (le quota est partag\u00e9 par projet, pas par cl\u00e9)${withDetail}`;

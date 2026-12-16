@@ -48,6 +48,16 @@
       } catch {
         // Ignore
       }
+      try {
+        const sessionPseudo = String(sessionStorage.getItem("crof_demo_session_v1") || "").trim();
+        if (sessionPseudo && isValidMemberName(sessionPseudo)) {
+          saveProfile(sessionPseudo);
+          markProfileRegistrationPending(sessionPseudo);
+          return { name: sessionPseudo };
+        }
+      } catch {
+        // Ignore
+      }
       return { name: "Membre" };
     }
 
