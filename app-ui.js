@@ -812,7 +812,7 @@
           const reviseGeminiKey = typeof geminiGetKey === "function" ? geminiGetKey() : "";
           if (reviseGeminiKey) {
             try {
-              revised = await callGeminiRevise(reviseGeminiKey, draft, instruction);
+              revised = await callGeminiRevise(reviseGeminiKey, draft, instruction, (delay, attempt, total) => setAiEditStatus(`Serveurs de l'IA surcharg\u00e9s : nouvel essai automatique dans ${Math.round(delay / 1000)} s (essai ${attempt} sur ${total})\u2026`));
               revised = sanitizeAiDraft(revised, aiReviewState.topic || `${draft.titre} ${draft.sujet}`);
               if (!String(revised.titre || "").trim() || !String(revised.texte || "").trim()) revised = null;
               if (revised) revisedByAi = true;
