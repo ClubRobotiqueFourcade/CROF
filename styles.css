@@ -2,7 +2,7 @@
 @import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@3410f7b37d46bc653d43723d0dc64d07573f54e4/styles.css");
 
 /* =========================================================
-   THÈME MÉDIÉVAL ENFANTIN — overrides complets
+   THÈME MÉDIÉVAL ENFANTIN — overrides complets (fix final)
    ========================================================= */
 
 :root {
@@ -22,6 +22,7 @@
   --err: #d4736b !important;
   --radius: 18px !important;
   --radius-sm: 12px !important;
+  --violet-glow: 0.35 !important;
 }
 
 body {
@@ -47,6 +48,7 @@ body {
 
 .bg-grid { opacity: 0.04 !important; }
 
+/* ----- Sidebar ----- */
 .sidebar {
   background: rgba(48, 34, 22, 0.96) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
@@ -63,7 +65,7 @@ body {
   height: 190px !important;
   margin-top: auto !important;
   padding-top: 8px !important;
-  background: url("assets/robot-medieval.svg?v=knight1") center bottom / 170px auto no-repeat !important;
+  background: url("assets/robot-medieval.svg?v=knight2") center bottom / 170px auto no-repeat !important;
   opacity: 0.95 !important;
   pointer-events: none !important;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4)) !important;
@@ -73,6 +75,14 @@ body {
   background: linear-gradient(135deg, #8b6914, #c9a227) !important;
   border-color: rgba(232, 196, 96, 0.5) !important;
   color: #1a120a !important;
+}
+
+/* Badge « C » violet → or */
+.side-top-pill:before,
+.side-top-pill::before {
+  background: linear-gradient(145deg, #c9a227, #8b6914) !important;
+  color: #1a120a !important;
+  box-shadow: 0 0 10px rgba(232, 196, 96, 0.45) !important;
 }
 
 .acc-group { border-top-color: rgba(212, 175, 55, 0.18) !important; }
@@ -123,7 +133,7 @@ body {
   color: #fff !important;
 }
 
-/* Header */
+/* ----- Header ----- */
 .action-strip {
   position: relative !important;
   background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
@@ -137,7 +147,6 @@ body {
   padding-right: 200px !important;
 }
 
-/* Un seul grand château bien visible */
 .brand-lockup::after {
   content: "" !important;
   position: absolute !important;
@@ -146,7 +155,7 @@ body {
   transform: translateY(-50%) !important;
   width: 190px !important;
   height: 90px !important;
-  background: url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=3") center / contain no-repeat !important;
+  background: url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=4") center / contain no-repeat !important;
   opacity: 1 !important;
   pointer-events: none !important;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)) brightness(1.15) !important;
@@ -157,6 +166,11 @@ body {
   background: rgba(201, 162, 39, 0.25) !important;
   border-color: rgba(232, 196, 96, 0.45) !important;
   color: #ffe9a8 !important;
+}
+
+.brand-dot {
+  background: #ffe9a8 !important;
+  box-shadow: 0 0 10px #c9a227, 0 0 16px rgba(232, 196, 96, 0.5) !important;
 }
 
 .blog-title {
@@ -170,6 +184,7 @@ body {
 .brand-underline { background: linear-gradient(90deg, #c9a227, transparent) !important; }
 .brand-robot { color: #e8c468 !important; }
 
+/* ----- Boutons ----- */
 .btn {
   border-color: rgba(212, 175, 55, 0.4) !important;
   background: rgba(58, 42, 28, 0.9) !important;
@@ -194,11 +209,25 @@ body {
 }
 .btn-sm { border-color: rgba(212, 175, 55, 0.4) !important; color: #fdf6e3 !important; }
 
+/* Boutons violet résiduels (Ouvrir, etc.) */
+.btn-open, a.btn-open, button.btn-open,
+.feed-card a.btn, .actu-card a.btn {
+  background: rgba(201, 162, 39, 0.22) !important;
+  border-color: rgba(232, 196, 96, 0.45) !important;
+  color: #ffe9a8 !important;
+}
+
+/* ----- Cards / panels ----- */
 .panel, .feed-card, .actu-card, .member-page-hero, .dedicated-page-panel {
   background: rgba(48, 34, 22, 0.94) !important;
   border-color: rgba(212, 175, 55, 0.3) !important;
 }
+.feed-card, .actu-card, article.panel {
+  border-radius: 16px !important;
+  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 233, 168, 0.05) !important;
+}
 
+/* ----- Forms ----- */
 .dd-trigger, select, input[type="text"], input[type="search"], input[type="password"], textarea {
   background: rgba(30, 20, 12, 0.9) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
@@ -209,6 +238,7 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2) !important;
 }
 
+/* ----- Tags ----- */
 .tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge {
   background: rgba(201, 162, 39, 0.18) !important;
   border-color: rgba(232, 196, 96, 0.4) !important;
@@ -236,7 +266,10 @@ input:focus, select:focus, textarea:focus {
   border-color: rgba(255, 233, 168, 0.5) !important;
   color: #1a120a !important;
 }
-.feed-card, .actu-card, article.panel {
-  border-radius: 16px !important;
-  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 233, 168, 0.05) !important;
+
+/* Sujet boxes qui restaient violacées */
+.feed-card .sujet, .actu-card .sujet, .post-sujet, .field-sujet {
+  background: rgba(90, 60, 30, 0.55) !important;
+  border-color: rgba(212, 175, 55, 0.3) !important;
+  color: #fdf6e3 !important;
 }
