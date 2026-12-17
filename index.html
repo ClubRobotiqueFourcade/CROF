@@ -1,17 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<style>
-    html.mode-visitor .sidebar,
-    html.mode-visitor .action-strip { display: none !important; }
-    html.mode-visitor .app-shell { grid-template-columns: 1fr; }
-  </style>
-  <script>
-    (function () {
-      var tail = (location.hash || '') + (location.search || '');
-      var isAdmin = /(^|[\/])admin([\/]|$)/.test(location.pathname) || tail.indexOf('admin') !== -1;
-      document.documentElement.classList.add(isAdmin ? 'mode-admin' : 'mode-visitor');
-    })();
-  </script><head>
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Le site du Club Robotique Fourcade : annonces, projets, tutoriels et vie du club." />
@@ -37,7 +26,27 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=20261216-1" />
-</head>
+  <!-- Routage admin / visiteur : en mode visiteur, seul l'onglet Profil reste visible à gauche -->
+  <style>
+    html.mode-visitor .action-strip,
+    html.mode-visitor .sidebar .side-top-pill,
+    html.mode-visitor #acc-membres,
+    html.mode-visitor #acc-blogs,
+    html.mode-visitor #admin-auth-box { display: none !important; }
+  </style>
+  <script>
+    (function () {
+      function syncAdminMode() {
+        var tail = (location.hash || '') + (location.search || '');
+        var isAdmin = /(^|[\/])admin([\/]|$)/.test(location.pathname) || tail.indexOf('admin') !== -1;
+        document.documentElement.classList.toggle('mode-admin', isAdmin);
+        document.documentElement.classList.toggle('mode-visitor', !isAdmin);
+      }
+      syncAdminMode();
+      window.addEventListener('hashchange', syncAdminMode);
+    })();
+  </script>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
