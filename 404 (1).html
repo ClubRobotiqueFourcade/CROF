@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>CROF — Redirection</title>
+  <script>
+    // Page 404 : renvoie vers le site. Les adresses contenant "admin" ouvrent le mode admin.
+    (function () {
+      var isAdmin = /(^|\/)admin(\/|$)/.test(location.pathname);
+      location.replace(isAdmin ? '/CROF/#admin' : '/CROF/');
+    })();
+  </script>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body>
+  <p>Redirection vers le site CROF…</p>
+</body>
+</html>
