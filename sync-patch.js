@@ -1,6 +1,49 @@
-/* Patch sync : file non-bloquante */
+/* Patch CROF : sync non-bloquante + abonnements Realtime idempotents */
 (function () {
-  if (typeof cloudReconcilePosts !== "function") return;
+  // --- Realtime membres : une seule souscription ---
+  if (typeof subscribeToMemberChanges === "function") {
+    let membersSubscribed = false;
+    subscribeToMemberChanges = function safeSubscribeToMemberChanges() {
+      if (membersSubscribed) return;
+      if (typeof CLOUD_POSTS_ENABLED !== "undefined" && !CLOUD_POSTS_ENABLED) return;
+      if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+      membersSubscribed = true;
+      try {
+        supabaseClient
+          .channel("members-sidebar-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "members" }, loadMemberDirectory)
+          .on("postgres_changes", { event: "*", schema: "public", table: "deleted_members" }, loadMemberDirectory)
+          .subscribe();
+      } catch (e) {
+        membersSubscribed = false;
+        console.warn("Abonnement membres impossible :", e);
+      }
+    };
+  }
+
+  // --- Realtime posts : une seule souscription ---
+  if (typeof subscribeToPostChanges === "function") {
+    let postsSubscribed = false;
+    const originalPosts = subscribeToPostChanges;
+    subscribeToPostChanges = function safeSubscribeToPostChanges() {
+      if (postsSubscribed) return;
+      if (typeof CLOUD_POSTS_ENABLED !== "undefined" && !CLOUD_POSTS_ENABLED) return;
+      if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+      postsSubscribed = true;
+      try {
+        originalPosts();
+      } catch (e) {
+        postsSubscribed = false;
+        console.warn("Abonnement posts impossible :", e);
+      }
+    };
+  }
+
+  // --- File d'attente sync non-bloquante ---
+  if (typeof cloudReconcilePosts !== "function") {
+    console.info("[CROF] Patch Realtime activé (sans reconcile)");
+    return;
+  }
   let cloudReconcileInFlight = false;
   let cloudReconcileRetryTimer = null;
   cloudReconcilePosts = async function patchedCloudReconcilePosts() {
@@ -77,5 +120,5 @@
       }
     }
   };
-  console.info("[CROF] Patch sync non-bloquant activé");
+  console.info("[CROF] Patch sync + Realtime idempotent activé");
 })();

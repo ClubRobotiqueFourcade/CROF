@@ -11,18 +11,17 @@
       var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
       var res = await fetch(url);
       var html = await res.text();
-      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-syncfix");
+      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-realtime1");
       html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
-      // Charge le app-shared CORRIGÉ (file d'attente sync non bloquante)
-      html = html.replace(/app-shared\.js\?v=[^"]+/g, "app-shared.js?v=20261217-syncfix");
-      html = html.replace(/shared-loader\.js\?v=[^"]+/g, "app-shared.js?v=20261217-syncfix");
-      html = html.replace(/app-boot\.js\?v=[^"]+/g, "app-boot.js?v=20261217-syncfix");
-      html = html.replace(/app-core\.js\?v=[^"]+/g, "app-core.js?v=20261217-syncfix");
-      html = html.replace(/app-admin\.js\?v=[^"]+/g, "app-admin.js?v=20261217-syncfix");
-      html = html.replace(/app-feed\.js\?v=[^"]+/g, "app-feed.js?v=20261217-syncfix");
-      html = html.replace(/app-ui\.js\?v=[^"]+/g, "app-ui.js?v=20261217-syncfix");
-      html = html.replace(/app-cards\.js\?v=[^"]+/g, "app-cards.js?v=20261217-syncfix");
-      html = html.replace(/app-sidebar\.js\?v=[^"]+/g, "app-sidebar.js?v=20261217-syncfix");
+      html = html.replace(/app-shared\.js\?v=[^"]+/g, "app-shared.js?v=20261217-realtime1");
+      html = html.replace(/shared-loader\.js\?v=[^"]+/g, "app-shared.js?v=20261217-realtime1");
+      html = html.replace(/app-boot\.js\?v=[^"]+/g, "app-boot.js?v=20261217-realtime1");
+      html = html.replace(/app-core\.js\?v=[^"]+/g, "app-core.js?v=20261217-realtime1");
+      html = html.replace(/app-admin\.js\?v=[^"]+/g, "app-admin.js?v=20261217-realtime1");
+      html = html.replace(/app-feed\.js\?v=[^"]+/g, "app-feed.js?v=20261217-realtime1");
+      html = html.replace(/app-ui\.js\?v=[^"]+/g, "app-ui.js?v=20261217-realtime1");
+      html = html.replace(/app-cards\.js\?v=[^"]+/g, "app-cards.js?v=20261217-realtime1");
+      html = html.replace(/app-sidebar\.js\?v=[^"]+/g, "app-sidebar.js?v=20261217-realtime1");
 
       var floating =
         '<a id="btn-about-club-float" href="apropos/" ' +
