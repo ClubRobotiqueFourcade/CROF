@@ -8,163 +8,227 @@
   <meta name="theme-color" content="#0a0208" />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="shortcut icon" href="../favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0a0208;
-      --card: rgba(36, 10, 26, 0.94);
-      --border: rgba(255, 201, 226, 0.35);
       --text: #f8fafc;
-      --muted: #ffc9e2;
-      --accent: #ff2e88;
-      --pink: #ffb35c;
+      --muted: #e8b8d4;
+      --soft: rgba(255, 201, 226, 0.72);
       --cyan: #22d3ee;
+      --pink: #ff2e88;
+      --gold: #ffb35c;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 20% 15%, rgba(255, 46, 136, 0.28), transparent 40%),
-        radial-gradient(circle at 80% 80%, rgba(34, 211, 238, 0.12), transparent 35%),
-        linear-gradient(160deg, #160814 0%, #0d040c 50%, #0a0208 100%);
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 46, 136, 0.35), transparent 55%),
+        radial-gradient(circle at 85% 70%, rgba(34, 211, 238, 0.1), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(255, 179, 92, 0.08), transparent 35%),
+        linear-gradient(165deg, #1a0a16 0%, #0d040c 45%, #080208 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 32px 20px 48px;
+      padding: 40px 20px 56px;
     }
     .wrap {
-      width: min(720px, 100%);
+      width: min(760px, 100%);
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 22px;
     }
+
+    /* Hero */
     header {
       text-align: center;
-      padding-top: 12px;
+      padding: 28px 16px 12px;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 22px;
+      padding: 6px 14px 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 201, 226, 0.28);
+      background: rgba(255, 46, 136, 0.1);
     }
     .brand-dot {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
     }
     .brand-name {
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 0.82rem;
       text-transform: uppercase;
       color: var(--muted);
     }
     h1 {
-      font-size: clamp(1.7rem, 4vw, 2.35rem);
-      font-weight: 800;
-      line-height: 1.2;
-      background: linear-gradient(135deg, #ff9de0, #ffb35c, #67e8f9);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(2rem, 5.5vw, 2.85rem);
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(120deg, #ffb4e0 10%, #ffb35c 45%, #7ef0ff 90%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
     .lead {
-      color: var(--muted);
-      font-size: 1.05rem;
-      line-height: 1.55;
-      max-width: 520px;
+      color: var(--soft);
+      font-size: 1.12rem;
+      line-height: 1.6;
+      max-width: 480px;
       margin: 0 auto;
+      font-weight: 500;
     }
+
+    /* Cards */
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px 26px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(160deg, rgba(48, 14, 36, 0.92), rgba(28, 8, 22, 0.96));
+      border: 1px solid rgba(255, 201, 226, 0.28);
+      border-radius: 22px;
+      padding: 26px 28px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .card-label {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
     }
     .card h2 {
-      font-size: 1.15rem;
-      margin-bottom: 14px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 12px;
       color: #fff;
     }
     .card p {
       color: var(--muted);
-      line-height: 1.65;
+      line-height: 1.7;
+      font-size: 1.02rem;
       margin-bottom: 12px;
     }
     .card p:last-child { margin-bottom: 0; }
-    ul {
-      list-style: none;
+    .card p strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Feature grid */
+    .features {
       display: grid;
-      gap: 12px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 6px;
     }
-    li {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      color: var(--muted);
-      line-height: 1.5;
+    .feature {
+      background: rgba(255, 46, 136, 0.08);
+      border: 1px solid rgba(255, 201, 226, 0.18);
+      border-radius: 16px;
+      padding: 16px 16px 18px;
+      transition: border-color 0.2s, background 0.2s;
     }
-    li::before {
-      content: "▸";
-      color: var(--cyan);
+    .feature:hover {
+      border-color: rgba(255, 201, 226, 0.4);
+      background: rgba(255, 46, 136, 0.14);
+    }
+    .feature-icon {
+      font-size: 1.35rem;
+      margin-bottom: 8px;
+      line-height: 1;
+    }
+    .feature h3 {
+      font-size: 0.95rem;
       font-weight: 700;
-      flex-shrink: 0;
-      margin-top: 1px;
+      color: #fff;
+      margin-bottom: 6px;
     }
+    .feature p {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--soft);
+      margin: 0;
+    }
+
+    /* Tags */
     .tags {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 16px;
+      margin-top: 18px;
     }
     .tag {
       font-size: 0.78rem;
       font-weight: 600;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 201, 226, 0.4);
+      border: 1px solid rgba(255, 201, 226, 0.32);
       background: rgba(255, 46, 136, 0.12);
       color: #ffc9e2;
     }
+
+    /* CTA */
     .cta-zone {
       text-align: center;
-      padding: 8px 0 4px;
+      padding: 18px 0 6px;
+    }
+    .cta-hint {
+      color: var(--soft);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
     }
     .btn-blog {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      min-height: 52px;
-      padding: 0 28px;
+      min-height: 54px;
+      padding: 0 32px;
       border: none;
       border-radius: 14px;
-      background: linear-gradient(135deg, #b81a66, #ff9de0, #ffb35c);
+      background: linear-gradient(135deg, #b81a66 0%, #ff6eb4 45%, #ffb35c 100%);
       color: #fff;
-      font-size: 1.05rem;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.08rem;
       font-weight: 800;
       text-decoration: none;
       cursor: pointer;
-      box-shadow: 0 8px 28px rgba(255, 46, 136, 0.35);
+      box-shadow: 0 10px 32px rgba(255, 46, 136, 0.4);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-blog:hover {
       transform: translateY(-2px);
-      box-shadow: 0 12px 36px rgba(255, 46, 136, 0.45);
+      box-shadow: 0 14px 40px rgba(255, 46, 136, 0.5);
     }
     .btn-blog:active { transform: translateY(0); }
+
     footer {
       text-align: center;
-      color: rgba(255, 201, 226, 0.55);
+      color: rgba(255, 201, 226, 0.45);
       font-size: 0.85rem;
-      margin-top: 8px;
+      margin-top: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    @media (max-width: 520px) {
+      .card { padding: 22px 18px; }
+      .features { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -175,33 +239,58 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">CROF</span>
       </div>
-      <h1>À propos du blog</h1>
-      <p class="lead">Le site du Club Robotique Fourcade — annonces, projets, tutoriels et vie du club.</p>
+      <h1>Bienvenue sur le blog</h1>
+      <p class="lead">Le carnet de bord du Club Robotique Fourcade — là où les idées, les robots et les galères techniques se partagent.</p>
     </header>
 
     <section class="card">
-      <h2>Qui sommes-nous ?</h2>
+      <span class="card-label">Le club</span>
+      <h2>Qui on est</h2>
       <p>
-        CROF (Club Robotique Fourcade) rassemble des passionnés de robotique,
-        d’électronique et de code embarqué. On conçoit, on teste, on partage.
+        On est une bande de passionnés de <strong>robotique</strong>, d’électronique et de code embarqué.
+        On conçoit, on casse, on répare, on recommence — et surtout, on documente tout ça ici.
       </p>
       <p>
-        Ce blog sert de carnet de bord du club : chaque membre peut publier ses
-        annonces, ses essais, ses solutions et ses documents pour que tout le monde
-        avance plus vite.
+        Ce blog, c’est notre mémoire collective : chaque membre y publie ses essais, ses solutions
+        et ses trouvailles pour que personne n’ait à repartir de zéro.
       </p>
     </section>
 
     <section class="card">
-      <h2>Ce qu’on fait</h2>
-      <ul>
-        <li>Projets de robots (châssis, pilotage, télécommande, moteurs…)</li>
-        <li>Code embarqué : Arduino, STM32, RP2040, ESP…</li>
-        <li>Tutoriels et solutions aux problèmes du quotidien (broches, libs, schémas)</li>
-        <li>Préparation et retours de compétitions (Eurobot Junior, etc.)</li>
-        <li>Partage de PDF, photos et notes de conception</li>
-        <li>Vie du club : annonces, membres, historique des publications</li>
-      </ul>
+      <span class="card-label">Au quotidien</span>
+      <h2>Ce qu’on partage</h2>
+      <div class="features">
+        <article class="feature">
+          <div class="feature-icon">🤖</div>
+          <h3>Robots & châssis</h3>
+          <p>Pilotage, télécommande, moteurs, holonomes… tout ce qui bouge.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">💻</div>
+          <h3>Code embarqué</h3>
+          <p>Arduino, STM32, RP2040, ESP — les libs, les pièges et les fixes.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">📘</div>
+          <h3>Tutoriels</h3>
+          <p>Des guides concrets pour débloquer les problèmes du quotidien.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">🏆</div>
+          <h3>Compétitions</h3>
+          <p>Préparation, retours et notes de match (Eurobot Junior & co).</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">📎</div>
+          <h3>Docs & photos</h3>
+          <p>PDF, schémas, photos de proto — tout est joint aux annonces.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">📣</div>
+          <h3>Vie du club</h3>
+          <p>Annonces, membres, historique : on suit ce qui se passe.</p>
+        </article>
+      </div>
       <div class="tags">
         <span class="tag">#robotique</span>
         <span class="tag">#arduino</span>
@@ -214,19 +303,21 @@
     </section>
 
     <section class="card">
-      <h2>Comment ça marche ?</h2>
+      <span class="card-label">Comment ça marche</span>
+      <h2>Simple et clair</h2>
       <p>
-        Le fil d’actualités affiche les annonces du club. Tu peux filtrer par membre
-        ou par tags, ouvrir une annonce pour tout lire, liker et partager.
+        Le fil d’actualités montre toutes les annonces du club.
+        Tu filtres par membre ou par tags, tu ouvres une carte pour tout lire,
+        tu likes et tu partages ce qui te sert.
       </p>
       <p>
-        Les membres se connectent avec un pseudo et un mot de passe pour publier.
-        Les administrateurs gèrent les comptes, modèrent les annonces et aident le club
-        à rester organisé.
+        Pour publier, un <strong>pseudo</strong> et un <strong>mot de passe</strong> suffisent.
+        Les admins gardent le fil propre et aident le club à rester organisé.
       </p>
     </section>
 
     <div class="cta-zone">
+      <p class="cta-hint">Prêt à voir ce qui se passe dans le club ?</p>
       <a class="btn-blog" href="../#admin">← Retour au blog</a>
     </div>
 
