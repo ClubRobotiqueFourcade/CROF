@@ -55,6 +55,23 @@ body {
   background: rgba(48, 34, 22, 0.96) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
   box-shadow: 0 16px 34px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 233, 168, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: calc(100vh - 40px) !important;
+}
+
+/* Petit robot médiéval en bas de la sidebar */
+.sidebar::after {
+  content: "" !important;
+  display: block !important;
+  width: 100% !important;
+  height: 140px !important;
+  margin-top: auto !important;
+  padding-top: 12px !important;
+  background: url("assets/robot-medieval.svg") center bottom / 110px auto no-repeat !important;
+  opacity: 0.92 !important;
+  pointer-events: none !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35)) !important;
 }
 
 .side-top-pill {
@@ -254,13 +271,11 @@ textarea:focus {
   color: #fff !important;
 }
 
-/* Badges annonce */
 .badge-annonce {
   background: rgba(201, 162, 39, 0.3) !important;
   color: #ffe9a8 !important;
 }
 
-/* Admin box */
 .profile-delete-box,
 .admin-auth-form input {
   background: linear-gradient(135deg, rgba(40, 28, 16, 0.95), rgba(55, 40, 24, 0.9)) !important;
@@ -271,7 +286,6 @@ textarea:focus {
   color: #e8c468 !important;
 }
 
-/* Divers */
 .panel-badge {
   background: rgba(201, 162, 39, 0.2) !important;
   color: #ffe9a8 !important;
@@ -282,4 +296,12 @@ textarea:focus {
   background: #c9a227 !important;
   border-color: rgba(255, 233, 168, 0.5) !important;
   color: #1a120a !important;
+}
+
+/* Cartes d'annonces un peu plus « parchemin » */
+.feed-card,
+.actu-card,
+article.panel {
+  border-radius: 16px !important;
+  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 233, 168, 0.05) !important;
 }
