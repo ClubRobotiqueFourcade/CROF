@@ -2,7 +2,7 @@
 @import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@3410f7b37d46bc653d43723d0dc64d07573f54e4/styles.css");
 
 /* =========================================================
-   THÈME MÉDIÉVAL ENFANTIN + fond animé FORT
+   THÈME MÉDIÉVAL ENFANTIN + fond animé FORT + fixes bugs
    ========================================================= */
 
 :root {
@@ -30,7 +30,11 @@ body {
   color: #fdf6e3 !important;
 }
 
-/* ===== Animations fond médiéval (bien visibles) ===== */
+.app-shell {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
 @keyframes torch-pulse {
   0%, 100% { opacity: 0.75; filter: brightness(0.95); }
   50% { opacity: 1; filter: brightness(1.35); }
@@ -44,18 +48,9 @@ body {
 }
 
 @keyframes sparks-rise {
-  0% {
-    opacity: 0.35;
-    transform: translateY(18px) scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-10px) scale(1.15);
-  }
-  100% {
-    opacity: 0.4;
-    transform: translateY(-40px) scale(0.85);
-  }
+  0% { opacity: 0.35; transform: translateY(18px) scale(0.9); }
+  50% { opacity: 1; transform: translateY(-10px) scale(1.15); }
+  100% { opacity: 0.4; transform: translateY(-40px) scale(0.85); }
 }
 
 @keyframes mist-sway {
@@ -93,7 +88,6 @@ body {
   animation: mist-sway 10s ease-in-out infinite !important;
 }
 
-/* Étincelles / braises bien visibles */
 .bg-nebula::after {
   content: "" !important;
   position: absolute !important;
@@ -121,15 +115,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-nebula,
-  .bg-nebula::before,
-  .bg-nebula::after,
-  .bg-grid {
+  .bg-nebula, .bg-nebula::before, .bg-nebula::after, .bg-grid {
     animation: none !important;
   }
 }
 
-/* ----- Sidebar ----- */
+/* Sidebar */
 .sidebar {
   background: rgba(48, 34, 22, 0.96) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
@@ -213,7 +204,7 @@ body {
   color: #fff !important;
 }
 
-/* ----- Header ----- */
+/* Header */
 .action-strip {
   position: relative !important;
   background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
@@ -222,10 +213,7 @@ body {
   overflow: visible !important;
 }
 
-.brand-lockup {
-  position: relative !important;
-  padding-right: 200px !important;
-}
+.brand-lockup { position: relative !important; padding-right: 200px !important; }
 
 .brand-lockup::after {
   content: "" !important;
@@ -264,7 +252,7 @@ body {
 .brand-underline { background: linear-gradient(90deg, #c9a227, transparent) !important; }
 .brand-robot { color: #e8c468 !important; }
 
-/* ----- Boutons ----- */
+/* Boutons généraux */
 .btn {
   border-color: rgba(212, 175, 55, 0.4) !important;
   background: rgba(58, 42, 28, 0.9) !important;
@@ -289,11 +277,36 @@ body {
 }
 .btn-sm { border-color: rgba(212, 175, 55, 0.4) !important; color: #fdf6e3 !important; }
 
-.btn-open, a.btn-open, button.btn-open,
-.feed-card a.btn, .actu-card a.btn {
-  background: rgba(201, 162, 39, 0.22) !important;
-  border-color: rgba(232, 196, 96, 0.45) !important;
-  color: #ffe9a8 !important;
+/* BUG FIX: bouton Ouvrir violet → or */
+.file-open-btn,
+button.file-open-btn,
+a.file-open-btn {
+  border: 1px solid rgba(232, 196, 96, 0.5) !important;
+  background: linear-gradient(135deg, #8b6914, #c9a227) !important;
+  color: #1a120a !important;
+  font-weight: 800 !important;
+}
+.file-open-btn:hover,
+button.file-open-btn:hover {
+  background: linear-gradient(135deg, #a07a18, #e8c468) !important;
+  color: #1a120a !important;
+}
+
+a.file-link {
+  color: #e8c468 !important;
+}
+
+/* BUG FIX: bouton retour en haut rose → or */
+#btn-back-top {
+  border: 1px solid rgba(232, 196, 96, 0.55) !important;
+  background: linear-gradient(135deg, #8b6914, #c9a227) !important;
+  color: #1a120a !important;
+  box-shadow: 0 10px 26px rgba(201, 162, 39, 0.35) !important;
+}
+
+.btn-like.liked {
+  background: linear-gradient(135deg, #c9a227, #e8c468) !important;
+  color: #1a120a !important;
 }
 
 .panel, .feed-card, .actu-card, .member-page-hero, .dedicated-page-panel {
