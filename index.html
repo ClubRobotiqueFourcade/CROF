@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CROF — Club Robotique Fourcade</title>
   <meta name="theme-color" content="#1a120a" />
-  <link rel="stylesheet" href="styles.css?v=20261217-medieval1" />
-  <meta http-equiv="refresh" content="0;url=index.html" />
-  <script>location.replace(location.pathname.replace(/index\.html$/, '') + (location.search||'') + (location.hash||'') || './');</script>
+  <script>
+  (async function () {
+    try {
+      var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
+      var res = await fetch(url);
+      var html = await res.text();
+      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-medieval1");
+      html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (e) {
+      document.body.innerHTML = "<p style=\"font-family:system-ui;color:#fdf6e3;background:#1a120a;padding:2rem\">Impossible de charger le site. Recharge la page (Ctrl+Maj+R).</p><pre>" + e + "</pre>";
+    }
+  })();
+  </script>
 </head>
 <body>
-  <p>Chargement du thème médiéval… Si rien ne se passe, <a href="styles.css?v=20261217-medieval1">rafraîchis</a> ou reviens à <a href="./">l’accueil</a>.</p>
+  <p style="font-family:system-ui;color:#fdf6e3;background:#1a120a;min-height:100vh;display:grid;place-items:center;margin:0">Chargement du blog CROF…</p>
 </body>
 </html>
