@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" fill="none">
+  <!-- ombre douce -->
+  <ellipse cx="60" cy="128" rx="28" ry="6" fill="#000" opacity="0.25"/>
+  <!-- jambes -->
+  <rect x="38" y="95" width="14" height="28" rx="4" fill="#8B7355" stroke="#C9A227" stroke-width="1.5"/>
+  <rect x="68" y="95" width="14" height="28" rx="4" fill="#8B7355" stroke="#C9A227" stroke-width="1.5"/>
+  <!-- pieds -->
+  <rect x="34" y="118" width="22" height="8" rx="3" fill="#C9A227"/>
+  <rect x="64" y="118" width="22" height="8" rx="3" fill="#C9A227"/>
+  <!-- corps (armure) -->
+  <rect x="30" y="48" width="60" height="52" rx="12" fill="#A89070" stroke="#E8C468" stroke-width="2"/>
+  <!-- plaque poitrine -->
+  <rect x="42" y="58" width="36" height="28" rx="6" fill="#6B5344" stroke="#C9A227" stroke-width="1.5"/>
+  <circle cx="60" cy="72" r="6" fill="#22D3EE" opacity="0.85"/>
+  <circle cx="60" cy="72" r="3" fill="#7EF0FF"/>
+  <!-- bras -->
+  <rect x="12" y="52" width="16" height="36" rx="6" fill="#8B7355" stroke="#C9A227" stroke-width="1.5"/>
+  <rect x="92" y="52" width="16" height="36" rx="6" fill="#8B7355" stroke="#C9A227" stroke-width="1.5"/>
+  <!-- mains -->
+  <circle cx="20" cy="92" r="7" fill="#C9A227"/>
+  <circle cx="100" cy="92" r="7" fill="#C9A227"/>
+  <!-- tête -->
+  <rect x="36" y="14" width="48" height="38" rx="10" fill="#B8A078" stroke="#E8C468" stroke-width="2"/>
+  <!-- antenne -->
+  <line x1="60" y1="14" x2="60" y2="4" stroke="#C9A227" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="60" cy="3" r="3" fill="#FFE9A8"/>
+  <!-- yeux -->
+  <circle cx="48" cy="32" r="5" fill="#1A120A"/>
+  <circle cx="72" cy="32" r="5" fill="#1A120A"/>
+  <circle cx="49.5" cy="30.5" r="2" fill="#7EF0FF"/>
+  <circle cx="73.5" cy="30.5" r="2" fill="#7EF0FF"/>
+  <!-- sourire -->
+  <path d="M50 42 Q60 48 70 42" stroke="#6B5344" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- casque / couronne simple -->
+  <path d="M40 18 H80" stroke="#C9A227" stroke-width="2" stroke-linecap="round"/>
+  <path d="M44 18 L48 10 L52 18 L56 10 L60 18 L64 10 L68 18 L72 10 L76 18" stroke="#E8C468" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+</svg>
