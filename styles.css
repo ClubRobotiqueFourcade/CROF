@@ -1,1 +1,20 @@
-PLACEHOLDER
+    :root {
+      --bg-base: #1c140c;
+      --violet-glow: 1;
+      --font-scale: 1;
+      --card: rgba(48, 34, 22, 0.94);
+      --card-elev: rgba(58, 42, 28, 0.96);
+      --card-hover: rgba(68, 50, 32, 0.96);
+      --border: rgba(212, 175, 55, 0.32);
+      --border-strong: rgba(232, 196, 96, 0.55);
+      --text: #fdf6e3;
+      --muted: #e8d5b5;
+      --dim: #c4a574;
+      --accent: #c9a227;
+      --accent-bright: #ffe9a8;
+      --accent-soft: rgba(201, 162, 39, 0.18);
+      --ok: #6bbf7a;
+      --err: #d4736b;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
