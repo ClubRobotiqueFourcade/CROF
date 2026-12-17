@@ -3,8 +3,10 @@
 
 /* Logo CRoF officiel (remplace le robot chevalier) */
 .sidebar::after {
-  background: url("assets/robot-medieval.svg?v=crof2") center bottom / 140px auto no-repeat !important;
-  height: 185px !important;
+  background: url("assets/robot-medieval.svg?v=crof4") center bottom / 150px auto no-repeat !important;
+  height: 200px !important;
   opacity: 0.98 !important;
-  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.4)) !important;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)) !important;
+  content: "" !important;
+  display: block !important;
 }
