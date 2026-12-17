@@ -1,12 +1,10 @@
 /* Base theme medieval */
 @import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@afb32a723e5ab447cb6f1bd453001c7106ab701b/styles.css");
 
-/* Logo CRoF officiel (remplace le robot chevalier) */
+/* Logo CRoF injecte via logo-inject.js (data-URI) */
 .sidebar::after {
-  background: url("data:image/webp;base64,PLACEHOLDER_B64") center bottom / 130px auto no-repeat !important;
-  height: 175px !important;
-  opacity: 0.98 !important;
-  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)) !important;
   content: "" !important;
   display: block !important;
+  height: 190px !important;
+  background: none !important;
 }
