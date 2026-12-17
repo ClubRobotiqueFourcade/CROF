@@ -1,71 +1,285 @@
 /* Base : CSS complet du commit stable */
 @import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@3410f7b37d46bc653d43723d0dc64d07573f54e4/styles.css");
 
-/* === Thème médiéval enfantin (overrides) === */
+/* =========================================================
+   THÈME MÉDIÉVAL ENFANTIN — overrides complets
+   ========================================================= */
+
 :root {
-  --bg-base: #1c140c !important;
-  --card: rgba(48, 34, 22, 0.94) !important;
-  --card-elev: rgba(58, 42, 28, 0.96) !important;
-  --card-hover: rgba(68, 50, 32, 0.96) !important;
-  --border: rgba(212, 175, 55, 0.32) !important;
-  --border-strong: rgba(232, 196, 96, 0.55) !important;
+  --bg-base: #1a120a !important;
+  --card: rgba(52, 36, 22, 0.95) !important;
+  --card-elev: rgba(62, 44, 28, 0.97) !important;
+  --card-hover: rgba(72, 52, 32, 0.97) !important;
+  --border: rgba(212, 175, 55, 0.35) !important;
+  --border-strong: rgba(232, 196, 96, 0.6) !important;
   --text: #fdf6e3 !important;
   --muted: #e8d5b5 !important;
   --dim: #c4a574 !important;
   --accent: #c9a227 !important;
   --accent-bright: #ffe9a8 !important;
-  --accent-soft: rgba(201, 162, 39, 0.18) !important;
+  --accent-soft: rgba(201, 162, 39, 0.2) !important;
   --ok: #6bbf7a !important;
   --err: #d4736b !important;
   --radius: 18px !important;
   --radius-sm: 12px !important;
 }
 
+/* Fond */
+body {
+  background-color: #1a120a !important;
+  color: #fdf6e3 !important;
+}
+
 .bg-nebula {
-  opacity: 0.92 !important;
+  opacity: 0.95 !important;
   background:
-    radial-gradient(ellipse 60% 48% at 15% 12%, rgba(232, 196, 96, 0.22), transparent 70%),
-    radial-gradient(ellipse 50% 42% at 88% 22%, rgba(120, 160, 200, 0.16), transparent 72%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(90, 60, 30, 0.28), transparent 78%),
-    linear-gradient(165deg, #2a1c10 0%, #1c140c 45%, #120e08 100%) !important;
+    radial-gradient(ellipse 65% 50% at 18% 10%, rgba(232, 196, 96, 0.25), transparent 68%),
+    radial-gradient(ellipse 50% 40% at 85% 25%, rgba(130, 160, 190, 0.12), transparent 70%),
+    radial-gradient(ellipse 70% 55% at 50% 100%, rgba(80, 50, 25, 0.35), transparent 75%),
+    linear-gradient(168deg, #2c1e12 0%, #1a120a 48%, #100c08 100%) !important;
 }
 
 .bg-nebula::before {
   background:
-    radial-gradient(ellipse 34% 30% at 24% 38%, rgba(232, 196, 96, 0.28), transparent 76%),
-    radial-gradient(ellipse 32% 28% at 78% 32%, rgba(140, 110, 70, 0.22), transparent 76%),
-    radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 60, 30, 0.2), transparent 78%) !important;
+    radial-gradient(ellipse 34% 30% at 24% 38%, rgba(232, 196, 96, 0.3), transparent 76%),
+    radial-gradient(ellipse 32% 28% at 78% 32%, rgba(150, 120, 70, 0.22), transparent 76%),
+    radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 55, 28, 0.22), transparent 78%) !important;
 }
 
-.side-top-pill,
-.acc-count-badge,
-.side-blog-author,
-.side-blog-pill {
-  background: rgba(201, 162, 39, 0.22) !important;
-  border-color: rgba(232, 196, 96, 0.4) !important;
+.bg-grid {
+  opacity: 0.04 !important;
+}
+
+/* Sidebar */
+.sidebar {
+  background: rgba(48, 34, 22, 0.96) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+  box-shadow: 0 16px 34px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 233, 168, 0.06) !important;
+}
+
+.side-top-pill {
+  background: linear-gradient(135deg, #8b6914, #c9a227) !important;
+  border-color: rgba(232, 196, 96, 0.5) !important;
+  color: #1a120a !important;
+}
+
+.acc-group {
+  border-top-color: rgba(212, 175, 55, 0.18) !important;
+}
+
+.acc-toggle:hover {
+  background: rgba(201, 162, 39, 0.18) !important;
   color: #ffe9a8 !important;
 }
 
-.acc-toggle:hover,
+.acc-count-badge,
+.acc-arrow {
+  color: #e8c468 !important;
+}
+
+.acc-count-badge {
+  background: rgba(201, 162, 39, 0.25) !important;
+  border-color: rgba(232, 196, 96, 0.45) !important;
+  color: #ffe9a8 !important;
+}
+
+.side-link-item {
+  background: rgba(30, 20, 12, 0.5) !important;
+  color: #e8d5b5 !important;
+}
+
 .side-link-item:hover {
-  background: rgba(201, 162, 39, 0.16) !important;
+  background: rgba(201, 162, 39, 0.2) !important;
+  border-color: rgba(232, 196, 96, 0.4) !important;
+  color: #fff !important;
+}
+
+.side-link-item.active {
+  background: rgba(201, 162, 39, 0.28) !important;
+  border-color: rgba(232, 196, 96, 0.55) !important;
+  color: #fff !important;
 }
 
 .side-blog-card {
-  border-color: rgba(212, 175, 55, 0.3) !important;
+  border-color: rgba(212, 175, 55, 0.32) !important;
   background:
-    radial-gradient(ellipse 95% 110% at 100% 0%, rgba(201, 162, 39, 0.15), transparent 65%),
-    linear-gradient(145deg, rgba(58, 42, 28, 0.92), rgba(28, 20, 12, 0.95)) !important;
+    radial-gradient(ellipse 95% 110% at 100% 0%, rgba(201, 162, 39, 0.18), transparent 65%),
+    linear-gradient(145deg, rgba(58, 42, 28, 0.94), rgba(28, 20, 12, 0.96)) !important;
 }
 
 .side-blog-card:hover,
 .side-blog-card.active {
-  border-color: rgba(232, 196, 96, 0.6) !important;
-  box-shadow: 0 12px 24px -10px rgba(201, 162, 39, 0.4) !important;
+  border-color: rgba(232, 196, 96, 0.65) !important;
+  box-shadow: 0 12px 24px -10px rgba(201, 162, 39, 0.45) !important;
+}
+
+.side-blog-author,
+.side-blog-pill {
+  background: rgba(201, 162, 39, 0.3) !important;
+  border-color: rgba(232, 196, 96, 0.45) !important;
+  color: #ffe9a8 !important;
+}
+
+.side-blog-arrow,
+.side-blog-title {
+  color: #ffe9a8 !important;
+}
+
+.side-empty-cta {
+  border-color: rgba(232, 196, 96, 0.4) !important;
+  background: rgba(201, 162, 39, 0.12) !important;
+  color: #ffe9a8 !important;
+}
+
+.side-empty-cta:hover {
+  background: rgba(201, 162, 39, 0.22) !important;
+  border-color: #e8c468 !important;
+  color: #fff !important;
+}
+
+/* Bannière / action strip */
+.action-strip {
+  background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
+  border-color: rgba(212, 175, 55, 0.4) !important;
+  box-shadow: 0 12px 36px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 233, 168, 0.08) !important;
+}
+
+.brand-tag,
+.brand-lockup .brand-tag {
+  background: rgba(201, 162, 39, 0.25) !important;
+  border-color: rgba(232, 196, 96, 0.45) !important;
+  color: #ffe9a8 !important;
+}
+
+.blog-title {
+  background: linear-gradient(120deg, #ffe9a8, #e8c468, #c9a227) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+.brand-kicker,
+.brand-subline {
+  color: #e8d5b5 !important;
+}
+
+.brand-underline {
+  background: linear-gradient(90deg, #c9a227, transparent) !important;
+}
+
+.brand-robot {
+  color: #e8c468 !important;
+}
+
+/* Boutons */
+.btn {
+  border-color: rgba(212, 175, 55, 0.4) !important;
+  background: rgba(58, 42, 28, 0.9) !important;
+  color: #fdf6e3 !important;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: rgba(232, 196, 96, 0.65) !important;
+  background: rgba(80, 58, 32, 0.95) !important;
+  color: #ffe9a8 !important;
 }
 
 .btn-grad,
-.btn-cta {
-  background: linear-gradient(135deg, #8b6914, #c9a227, #e8c468) !important;
-  border-color: rgba(232, 196, 96, 0.5) !important;
+.btn-cta,
+#btn-create-actu {
+  background: linear-gradient(135deg, #8b6914 0%, #c9a227 50%, #e8c468 100%) !important;
+  border-color: rgba(232, 196, 96, 0.55) !important;
+  color: #1a120a !important;
+  font-weight: 800 !important;
+}
+
+.btn-grad:hover:not(:disabled),
+.btn-cta:hover:not(:disabled),
+#btn-create-actu:hover:not(:disabled) {
+  background: linear-gradient(135deg, #a07a18 0%, #d4af37 50%, #f0d878 100%) !important;
+  color: #1a120a !important;
+}
+
+.btn-sm {
+  border-color: rgba(212, 175, 55, 0.4) !important;
+  color: #fdf6e3 !important;
+}
+
+/* Panels / cards principales */
+.panel,
+.feed-card,
+.actu-card,
+.member-page-hero,
+.dedicated-page-panel {
+  background: rgba(48, 34, 22, 0.94) !important;
+  border-color: rgba(212, 175, 55, 0.3) !important;
+}
+
+/* Filtres / recherche */
+.dd-trigger,
+select,
+input[type="text"],
+input[type="search"],
+input[type="password"],
+textarea {
+  background: rgba(30, 20, 12, 0.9) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+  color: #fdf6e3 !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #c9a227 !important;
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2) !important;
+}
+
+/* Tags */
+.tag-btn,
+.tag-pill,
+.badge-annonce,
+.chip-membre,
+.date-badge {
+  background: rgba(201, 162, 39, 0.18) !important;
+  border-color: rgba(232, 196, 96, 0.4) !important;
+  color: #ffe9a8 !important;
+}
+
+.tag-btn.active,
+.tag-pill.active,
+.tag-btn:hover,
+.tag-pill:hover {
+  background: rgba(201, 162, 39, 0.35) !important;
+  border-color: rgba(232, 196, 96, 0.6) !important;
+  color: #fff !important;
+}
+
+/* Badges annonce */
+.badge-annonce {
+  background: rgba(201, 162, 39, 0.3) !important;
+  color: #ffe9a8 !important;
+}
+
+/* Admin box */
+.profile-delete-box,
+.admin-auth-form input {
+  background: linear-gradient(135deg, rgba(40, 28, 16, 0.95), rgba(55, 40, 24, 0.9)) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+
+.admin-disclose {
+  color: #e8c468 !important;
+}
+
+/* Divers */
+.panel-badge {
+  background: rgba(201, 162, 39, 0.2) !important;
+  color: #ffe9a8 !important;
+  border-color: rgba(232, 196, 96, 0.35) !important;
+}
+
+.new-posts-badge {
+  background: #c9a227 !important;
+  border-color: rgba(255, 233, 168, 0.5) !important;
+  color: #1a120a !important;
 }
