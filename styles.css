@@ -1,3 +1,71 @@
-@import url("styles-a.css?v=medieval1");
-@import url("styles-b.css?v=medieval1");
-@import url("styles-c.css?v=medieval1");
+/* Base : CSS complet du commit stable */
+@import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@3410f7b37d46bc653d43723d0dc64d07573f54e4/styles.css");
+
+/* === Thème médiéval enfantin (overrides) === */
+:root {
+  --bg-base: #1c140c !important;
+  --card: rgba(48, 34, 22, 0.94) !important;
+  --card-elev: rgba(58, 42, 28, 0.96) !important;
+  --card-hover: rgba(68, 50, 32, 0.96) !important;
+  --border: rgba(212, 175, 55, 0.32) !important;
+  --border-strong: rgba(232, 196, 96, 0.55) !important;
+  --text: #fdf6e3 !important;
+  --muted: #e8d5b5 !important;
+  --dim: #c4a574 !important;
+  --accent: #c9a227 !important;
+  --accent-bright: #ffe9a8 !important;
+  --accent-soft: rgba(201, 162, 39, 0.18) !important;
+  --ok: #6bbf7a !important;
+  --err: #d4736b !important;
+  --radius: 18px !important;
+  --radius-sm: 12px !important;
+}
+
+.bg-nebula {
+  opacity: 0.92 !important;
+  background:
+    radial-gradient(ellipse 60% 48% at 15% 12%, rgba(232, 196, 96, 0.22), transparent 70%),
+    radial-gradient(ellipse 50% 42% at 88% 22%, rgba(120, 160, 200, 0.16), transparent 72%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(90, 60, 30, 0.28), transparent 78%),
+    linear-gradient(165deg, #2a1c10 0%, #1c140c 45%, #120e08 100%) !important;
+}
+
+.bg-nebula::before {
+  background:
+    radial-gradient(ellipse 34% 30% at 24% 38%, rgba(232, 196, 96, 0.28), transparent 76%),
+    radial-gradient(ellipse 32% 28% at 78% 32%, rgba(140, 110, 70, 0.22), transparent 76%),
+    radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 60, 30, 0.2), transparent 78%) !important;
+}
+
+.side-top-pill,
+.acc-count-badge,
+.side-blog-author,
+.side-blog-pill {
+  background: rgba(201, 162, 39, 0.22) !important;
+  border-color: rgba(232, 196, 96, 0.4) !important;
+  color: #ffe9a8 !important;
+}
+
+.acc-toggle:hover,
+.side-link-item:hover {
+  background: rgba(201, 162, 39, 0.16) !important;
+}
+
+.side-blog-card {
+  border-color: rgba(212, 175, 55, 0.3) !important;
+  background:
+    radial-gradient(ellipse 95% 110% at 100% 0%, rgba(201, 162, 39, 0.15), transparent 65%),
+    linear-gradient(145deg, rgba(58, 42, 28, 0.92), rgba(28, 20, 12, 0.95)) !important;
+}
+
+.side-blog-card:hover,
+.side-blog-card.active {
+  border-color: rgba(232, 196, 96, 0.6) !important;
+  box-shadow: 0 12px 24px -10px rgba(201, 162, 39, 0.4) !important;
+}
+
+.btn-grad,
+.btn-cta {
+  background: linear-gradient(135deg, #8b6914, #c9a227, #e8c468) !important;
+  border-color: rgba(232, 196, 96, 0.5) !important;
+}
