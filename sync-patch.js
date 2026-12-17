@@ -1,4 +1,4 @@
-/* Patch CROF : sync non-bloquante + abonnements Realtime idempotents */
+/* Patch CROF : sync non-bloquante + Realtime idempotent + perf */
 (function () {
   // --- Realtime membres : une seule souscription ---
   if (typeof subscribeToMemberChanges === "function") {
@@ -39,9 +39,27 @@
     };
   }
 
+  // --- Prefetch pièces jointes : différé (ne bloque plus le premier rendu) ---
+  if (typeof prefetchPostAttachments === "function") {
+    const originalPrefetch = prefetchPostAttachments;
+    let prefetchScheduled = false;
+    prefetchPostAttachments = function deferredPrefetchPostAttachments() {
+      if (prefetchScheduled) return;
+      prefetchScheduled = true;
+      const run = function () {
+        try { originalPrefetch(); } catch (e) { console.warn("Prefetch PJ :", e); }
+      };
+      if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(run, { timeout: 4000 });
+      } else {
+        setTimeout(run, 2500);
+      }
+    };
+  }
+
   // --- File d'attente sync non-bloquante ---
   if (typeof cloudReconcilePosts !== "function") {
-    console.info("[CROF] Patch Realtime activé (sans reconcile)");
+    console.info("[CROF] Patch Realtime + perf activé (sans reconcile)");
     return;
   }
   let cloudReconcileInFlight = false;
@@ -116,9 +134,9 @@
         clearTimeout(cloudReconcileRetryTimer);
         cloudReconcileRetryTimer = setTimeout(function () {
           void cloudReconcilePosts();
-        }, 15000);
+        }, 30000);
       }
     }
   };
-  console.info("[CROF] Patch sync + Realtime idempotent activé");
+  console.info("[CROF] Patch sync + Realtime + perf activé");
 })();
