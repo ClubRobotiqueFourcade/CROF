@@ -5,6 +5,6 @@
 .sidebar::after {
   content: "" !important;
   display: block !important;
-  height: 190px !important;
+  height: 200px !important;
   background: none !important;
 }

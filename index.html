@@ -15,7 +15,7 @@
       var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
       var res = await fetch(url);
       var html = await res.text();
-      var V = "20261217-logo5";
+      var V = "20261217-logo6";
 
       html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=" + V);
       html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
