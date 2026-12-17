@@ -1,1 +1,62 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CROF — Club Robotique Fourcade</title>
+  <meta name="theme-color" content="#1a120a" />
+  <script>
+  (async function () {
+    try {
+      var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
+      var res = await fetch(url);
+      var html = await res.text();
+      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-syncfix");
+      html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
+      // Charge le app-shared CORRIGÉ (file d'attente sync non bloquante)
+      html = html.replace(/app-shared\.js\?v=[^"]+/g, "app-shared.js?v=20261217-syncfix");
+      html = html.replace(/shared-loader\.js\?v=[^"]+/g, "app-shared.js?v=20261217-syncfix");
+      html = html.replace(/app-boot\.js\?v=[^"]+/g, "app-boot.js?v=20261217-syncfix");
+      html = html.replace(/app-core\.js\?v=[^"]+/g, "app-core.js?v=20261217-syncfix");
+      html = html.replace(/app-admin\.js\?v=[^"]+/g, "app-admin.js?v=20261217-syncfix");
+      html = html.replace(/app-feed\.js\?v=[^"]+/g, "app-feed.js?v=20261217-syncfix");
+      html = html.replace(/app-ui\.js\?v=[^"]+/g, "app-ui.js?v=20261217-syncfix");
+      html = html.replace(/app-cards\.js\?v=[^"]+/g, "app-cards.js?v=20261217-syncfix");
+      html = html.replace(/app-sidebar\.js\?v=[^"]+/g, "app-sidebar.js?v=20261217-syncfix");
+
+      var floating =
+        '<a id="btn-about-club-float" href="apropos/" ' +
+        'style="position:fixed;bottom:22px;right:22px;z-index:99999;' +
+        'padding:13px 20px;border-radius:999px;' +
+        'background:linear-gradient(135deg,#8b6914,#c9a227,#e8c468);' +
+        'color:#1a120a;font-weight:800;font-family:system-ui,sans-serif;font-size:14px;' +
+        'text-decoration:none;border:1px solid rgba(232,196,96,0.55);' +
+        'box-shadow:0 10px 28px -10px rgba(0,0,0,0.55)">' +
+        '🏰 À propos du club</a>';
+
+      html = html.replace(
+        'id="btn-edit-help" aria-expanded="false" aria-controls="edit-help-panel">Mode d’emploi : modifier son annonce</button>',
+        'id="btn-edit-help" aria-expanded="false" aria-controls="edit-help-panel">Mode d’emploi : modifier son annonce</button>\n' +
+        '<a href="apropos/" class="btn" style="text-decoration:none">🏰 À propos du club</a>'
+      );
+
+      if (html.indexOf('btn-about-club-float') === -1) {
+        html = html.replace('</body>', floating + '\n</body>');
+      }
+
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (e) {
+      location.href = 'apropos/';
+    }
+  })();
+  </script>
+</head>
+<body style="margin:0;background:#1a120a;color:#fdf6e3;font-family:system-ui;min-height:100vh;display:grid;place-items:center">
+  <div style="text-align:center">
+    <p>Chargement du blog CROF…</p>
+    <p><a href="apropos/" style="color:#e8c468">🏰 À propos du club</a></p>
+  </div>
+</body>
+</html>
