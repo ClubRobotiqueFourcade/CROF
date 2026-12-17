@@ -45,9 +45,7 @@ body {
     radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 55, 28, 0.22), transparent 78%) !important;
 }
 
-.bg-grid {
-  opacity: 0.04 !important;
-}
+.bg-grid { opacity: 0.04 !important; }
 
 .sidebar {
   background: rgba(48, 34, 22, 0.96) !important;
@@ -77,37 +75,21 @@ body {
   color: #1a120a !important;
 }
 
-.acc-group {
-  border-top-color: rgba(212, 175, 55, 0.18) !important;
-}
-
-.acc-toggle:hover {
-  background: rgba(201, 162, 39, 0.18) !important;
-  color: #ffe9a8 !important;
-}
-
-.acc-count-badge,
-.acc-arrow {
-  color: #e8c468 !important;
-}
-
+.acc-group { border-top-color: rgba(212, 175, 55, 0.18) !important; }
+.acc-toggle:hover { background: rgba(201, 162, 39, 0.18) !important; color: #ffe9a8 !important; }
+.acc-count-badge, .acc-arrow { color: #e8c468 !important; }
 .acc-count-badge {
   background: rgba(201, 162, 39, 0.25) !important;
   border-color: rgba(232, 196, 96, 0.45) !important;
   color: #ffe9a8 !important;
 }
 
-.side-link-item {
-  background: rgba(30, 20, 12, 0.5) !important;
-  color: #e8d5b5 !important;
-}
-
+.side-link-item { background: rgba(30, 20, 12, 0.5) !important; color: #e8d5b5 !important; }
 .side-link-item:hover {
   background: rgba(201, 162, 39, 0.2) !important;
   border-color: rgba(232, 196, 96, 0.4) !important;
   color: #fff !important;
 }
-
 .side-link-item.active {
   background: rgba(201, 162, 39, 0.28) !important;
   border-color: rgba(232, 196, 96, 0.55) !important;
@@ -120,64 +102,59 @@ body {
     radial-gradient(ellipse 95% 110% at 100% 0%, rgba(201, 162, 39, 0.18), transparent 65%),
     linear-gradient(145deg, rgba(58, 42, 28, 0.94), rgba(28, 20, 12, 0.96)) !important;
 }
-
-.side-blog-card:hover,
-.side-blog-card.active {
+.side-blog-card:hover, .side-blog-card.active {
   border-color: rgba(232, 196, 96, 0.65) !important;
   box-shadow: 0 12px 24px -10px rgba(201, 162, 39, 0.45) !important;
 }
-
-.side-blog-author,
-.side-blog-pill {
+.side-blog-author, .side-blog-pill {
   background: rgba(201, 162, 39, 0.3) !important;
   border-color: rgba(232, 196, 96, 0.45) !important;
   color: #ffe9a8 !important;
 }
-
-.side-blog-arrow,
-.side-blog-title {
-  color: #ffe9a8 !important;
-}
-
+.side-blog-arrow, .side-blog-title { color: #ffe9a8 !important; }
 .side-empty-cta {
   border-color: rgba(232, 196, 96, 0.4) !important;
   background: rgba(201, 162, 39, 0.12) !important;
   color: #ffe9a8 !important;
 }
-
 .side-empty-cta:hover {
   background: rgba(201, 162, 39, 0.22) !important;
   border-color: #e8c468 !important;
   color: #fff !important;
 }
 
-/* Bannière header */
+/* Header */
 .action-strip {
   position: relative !important;
-  background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
+  background:
+    url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=2") right 16px top 12px / 140px auto no-repeat,
+    linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
   border-color: rgba(212, 175, 55, 0.4) !important;
   box-shadow: 0 12px 36px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 233, 168, 0.08) !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
-/* Petit château médiéval à droite du header */
-.action-strip::after {
+.brand-lockup {
+  position: relative !important;
+  padding-right: 150px !important;
+}
+
+.brand-lockup::after {
   content: "" !important;
   position: absolute !important;
-  right: 18px !important;
+  right: 0 !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
-  width: 150px !important;
-  height: 68px !important;
-  background: url("assets/chateau-banner.svg?v=1") center / contain no-repeat !important;
-  opacity: 0.9 !important;
+  width: 140px !important;
+  height: 64px !important;
+  background: url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=2") center / contain no-repeat !important;
+  opacity: 0.95 !important;
   pointer-events: none !important;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)) !important;
-  z-index: 1 !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4)) !important;
+  z-index: 5 !important;
 }
 
-.brand-tag,
-.brand-lockup .brand-tag {
+.brand-tag, .brand-lockup .brand-tag {
   background: rgba(201, 162, 39, 0.25) !important;
   border-color: rgba(232, 196, 96, 0.45) !important;
   color: #ffe9a8 !important;
@@ -190,128 +167,77 @@ body {
   color: transparent !important;
 }
 
-.brand-kicker,
-.brand-subline {
-  color: #e8d5b5 !important;
-}
-
-.brand-underline {
-  background: linear-gradient(90deg, #c9a227, transparent) !important;
-}
-
-.brand-robot {
-  color: #e8c468 !important;
-}
+.brand-kicker, .brand-subline { color: #e8d5b5 !important; }
+.brand-underline { background: linear-gradient(90deg, #c9a227, transparent) !important; }
+.brand-robot { color: #e8c468 !important; }
 
 .btn {
   border-color: rgba(212, 175, 55, 0.4) !important;
   background: rgba(58, 42, 28, 0.9) !important;
   color: #fdf6e3 !important;
 }
-
 .btn:hover:not(:disabled) {
   border-color: rgba(232, 196, 96, 0.65) !important;
   background: rgba(80, 58, 32, 0.95) !important;
   color: #ffe9a8 !important;
 }
-
-.btn-grad,
-.btn-cta,
-#btn-create-actu {
+.btn-grad, .btn-cta, #btn-create-actu {
   background: linear-gradient(135deg, #8b6914 0%, #c9a227 50%, #e8c468 100%) !important;
   border-color: rgba(232, 196, 96, 0.55) !important;
   color: #1a120a !important;
   font-weight: 800 !important;
 }
-
 .btn-grad:hover:not(:disabled),
 .btn-cta:hover:not(:disabled),
 #btn-create-actu:hover:not(:disabled) {
   background: linear-gradient(135deg, #a07a18 0%, #d4af37 50%, #f0d878 100%) !important;
   color: #1a120a !important;
 }
+.btn-sm { border-color: rgba(212, 175, 55, 0.4) !important; color: #fdf6e3 !important; }
 
-.btn-sm {
-  border-color: rgba(212, 175, 55, 0.4) !important;
-  color: #fdf6e3 !important;
-}
-
-.panel,
-.feed-card,
-.actu-card,
-.member-page-hero,
-.dedicated-page-panel {
+.panel, .feed-card, .actu-card, .member-page-hero, .dedicated-page-panel {
   background: rgba(48, 34, 22, 0.94) !important;
   border-color: rgba(212, 175, 55, 0.3) !important;
 }
 
-.dd-trigger,
-select,
-input[type="text"],
-input[type="search"],
-input[type="password"],
-textarea {
+.dd-trigger, select, input[type="text"], input[type="search"], input[type="password"], textarea {
   background: rgba(30, 20, 12, 0.9) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
   color: #fdf6e3 !important;
 }
-
-input:focus,
-select:focus,
-textarea:focus {
+input:focus, select:focus, textarea:focus {
   border-color: #c9a227 !important;
   box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2) !important;
 }
 
-.tag-btn,
-.tag-pill,
-.badge-annonce,
-.chip-membre,
-.date-badge {
+.tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge {
   background: rgba(201, 162, 39, 0.18) !important;
   border-color: rgba(232, 196, 96, 0.4) !important;
   color: #ffe9a8 !important;
 }
-
-.tag-btn.active,
-.tag-pill.active,
-.tag-btn:hover,
-.tag-pill:hover {
+.tag-btn.active, .tag-pill.active, .tag-btn:hover, .tag-pill:hover {
   background: rgba(201, 162, 39, 0.35) !important;
   border-color: rgba(232, 196, 96, 0.6) !important;
   color: #fff !important;
 }
+.badge-annonce { background: rgba(201, 162, 39, 0.3) !important; color: #ffe9a8 !important; }
 
-.badge-annonce {
-  background: rgba(201, 162, 39, 0.3) !important;
-  color: #ffe9a8 !important;
-}
-
-.profile-delete-box,
-.admin-auth-form input {
+.profile-delete-box, .admin-auth-form input {
   background: linear-gradient(135deg, rgba(40, 28, 16, 0.95), rgba(55, 40, 24, 0.9)) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
 }
-
-.admin-disclose {
-  color: #e8c468 !important;
-}
-
+.admin-disclose { color: #e8c468 !important; }
 .panel-badge {
   background: rgba(201, 162, 39, 0.2) !important;
   color: #ffe9a8 !important;
   border-color: rgba(232, 196, 96, 0.35) !important;
 }
-
 .new-posts-badge {
   background: #c9a227 !important;
   border-color: rgba(255, 233, 168, 0.5) !important;
   color: #1a120a !important;
 }
-
-.feed-card,
-.actu-card,
-article.panel {
+.feed-card, .actu-card, article.panel {
   border-radius: 16px !important;
   box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 233, 168, 0.05) !important;
 }
