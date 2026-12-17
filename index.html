@@ -26,10 +26,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=20261216-1" />
+  <!-- Routage admin / visiteur : les interfaces (Menu CROF + bandeau CROF) ne s'affichent qu'en mode admin -->
+  <style>
+    html.mode-visitor .sidebar,
+    html.mode-visitor .action-strip { display: none !important; }
+    html.mode-visitor .app-shell { grid-template-columns: 1fr; }
+  </style>
+  <script>
+    (function () {
+      var tail = (location.hash || '') + (location.search || '');
+      var isAdmin = /(^|\\/)admin(\\/|$)/.test(location.pathname) || tail.indexOf('admin') !== -1;
+      document.documentElement.classList.add(isAdmin ? 'mode-admin' : 'mode-visitor');
+    })();
+  </script>
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
-  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-g
+rid" aria-hidden="true"></div>
   <canvas id="space-canvas" aria-hidden="true"></canvas>
   <div id="pointer-glow" aria-hidden="true"></div>
 
@@ -64,7 +78,8 @@
               <div id="admin-auth-content" hidden>
                 <form class="admin-auth-form" id="admin-login-form">
                   <label for="admin-email">Identifiant ou courriel admin</label>
-                  <input type="text" id="admin-email" autocomplete="username" placeholder="Bourguet" required>
+                  <inpu
+t type="text" id="admin-email" autocomplete="username" placeholder="Bourguet" required>
                   <label for="admin-password">Mot de passe</label>
                   <input type="password" id="admin-password" autocomplete="current-password" required>
                   <button type="submit" class="btn btn-sm" id="btn-admin-login">Connexion admin</button>
@@ -92,7 +107,8 @@
             <div class="profile-delete-box" id="profile-post-delete-box" hidden>
               <label for="profile-delete-select" style="margin: 0;">Supprimer une annonce</label>
               <div class="profile-delete-row">
-                <select id="profile-delete-select" aria-label="Choisir une annonce à supprimer"></select>
+                <select id="profile-delete-select
+" aria-label="Choisir une annonce à supprimer"></select>
                 <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-post" title="Supprimer l'annonce sélectionnée">Supprimer</button>
               </div>
               <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-all" title="Supprimer définitivement toutes les annonces">Tout supprimer</button>
@@ -128,7 +144,8 @@
           </span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
-        <div class="acc-body" id="side-blogs-list"></div>
+        <div class="acc-body" id="side
+-blogs-list"></div>
       </div>
     </aside>
 
@@ -161,7 +178,8 @@
           <button type="button" class="btn" id="btn-settings" aria-expanded="false">⚙ Paramètres</button>
           <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu" aria-expanded="false">+ Nouvelle annonce</button>
           <button type="button" class="btn" id="btn-ai-assist" aria-expanded="false" aria-controls="ai-assist-panel">✨ Assistant IA</button>
-          <button type="button" class="btn" id="btn-annonce-help" aria-expanded="false" aria-controls="annonce-help-panel">Comment créer une annonce ?</button>
+          <button type="button" class="btn" id="btn-annonce-help" aria-expanded="false" aria-control
+s="annonce-help-panel">Comment créer une annonce ?</button>
           <button type="button" class="btn" id="btn-admin-help" aria-expanded="false" aria-controls="admin-help-panel">Mode d’emploi admin</button>
           <button type="button" class="btn" id="btn-edit-help" aria-expanded="false" aria-controls="edit-help-panel">Mode d’emploi : modifier son annonce</button>
         </div>
@@ -175,7 +193,8 @@
           <article class="panel help-step"><h3>2. Indiquer le membre</h3><p>Saisissez votre nom de membre. La date de publication est facultative.</p></article>
           <article class="panel help-step"><h3>3. Pr&eacute;senter l&rsquo;annonce</h3><p>Ajoutez un titre et une phrase courte pour r&eacute;sumer le sujet. Le sujet est obligatoire.</p></article>
           <article class="panel help-step"><h3>4. Ajouter une photo</h3><p>Choisissez la photo de pr&eacute;sentation de l&rsquo;annonce (3 Mo maximum) et jusqu&rsquo;&agrave; 6 photos suppl&eacute;mentaires. Elles sont compress&eacute;es automatiquement pour un chargement rapide.</p></article>
-          <article class="panel help-step"><h3>5. Choisir les tags</h3><p>S&eacute;lectionnez entre 1 et 5 tags pour classer l&rsquo;annonce.</p></article>
+          <article class="panel help-step"><h3>5. Choisir les tags</h3><p>S&eacute;lectionnez e
+ntre 1 et 5 tags pour classer l&rsquo;annonce.</p></article>
           <article class="panel help-step"><h3>6. Joindre un document si besoin</h3><p>Vous pouvez joindre un PDF ou un autre fichier. C&rsquo;est facultatif (1,5 Mo maximum).</p></article>
           <article class="panel help-step"><h3>7. V&eacute;rifier et publier</h3><p>Relisez l&rsquo;aper&ccedil;u en direct, cliquez sur &laquo; Publier l&rsquo;annonce &raquo; et attendez la confirmation.</p></article>
         </div>
@@ -186,7 +205,8 @@
         <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Mode d’emploi</span><h2 class="member-page-title">Administrateur : mode d’emploi</h2><p class="member-page-sub">Connexion, gestion des administrateurs et mod&eacute;ration des annonces du club.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-admin-help">&larr; Retour au site</button></div></div>
         <div class="member-page-cards annonce-help-steps">
           <article class="panel help-step"><h3>1. Devenir administrateur</h3><p>Un administrateur existant vous nomme depuis &laquo; G&eacute;rer les admins &raquo;. La seule condition est de poss&eacute;der un compte et de s&rsquo;&ecirc;tre connect&eacute; au moins une fois avec votre pseudo.</p></article>
-          <article class="panel help-step"><h3>2. Se connecter en tant qu’administrateur</h3><p>Dans la colonne de gauche, cliquez sur &laquo; 🔒 Administration &raquo;. Saisissez votre pseudo et votre mot de passe, puis validez avec &laquo; Connexion admin &raquo;. Le message &laquo; Session active &raquo; confirme que vous &ecirc;tes connect&eacute;.</p></article>
+          <article class="panel help-step"><h3>2. Se connecter en tant qu’administrateur</h3><p>Dans la colonne de gauche, cliquez sur &laquo; 🔒 Administration &raquo;. Saisissez votre pseudo et votre mot de passe, puis validez avec &laquo; Connexion admin &raquo;. Le message &laquo; Session active 
+&raquo; confirme que vous &ecirc;tes connect&eacute;.</p></article>
           <article class="panel help-step"><h3>3. Se d&eacute;connecter</h3><p>Cliquez sur &laquo; D&eacute;connexion &raquo; dans le m&ecirc;me panneau. La session se ferme et les fonctions r&eacute;serv&eacute;es aux administrateurs ne sont plus accessibles.</p></article>
           <article class="panel help-step"><h3>4. Nommer ou retirer un administrateur</h3><p>Dans &laquo; G&eacute;rer les admins &raquo;, s&eacute;lectionnez un membre, puis cliquez sur &laquo; Mettre admin &raquo; ou &laquo; Retirer admin &raquo;. Les administrateurs sont signal&eacute;s par une couronne 👑. Le dernier administrateur restant ne peut pas &ecirc;tre retir&eacute;.</p></article>
           <article class="panel help-step"><h3>5. Modifier une annonce, y compris celle d’un autre membre</h3><p>Apr&egrave;s avoir r&eacute;alis&eacute; l&rsquo;&eacute;tape 2 (connexion en administrateur), ouvrez l&rsquo;annonce depuis le fil d&rsquo;actualit&eacute;, puis cliquez sur &laquo; ✏️ Modifier &raquo;. Ce bouton n&rsquo;est visible qu&rsquo;en session administrateur. Vous pouvez corriger le titre, le sujet, le texte, les tags et les photos&nbsp;; apr&egrave;s enregistrement, la version modifi&eacute;e est visible par tous les membres.</p></article>
@@ -195,13 +215,15 @@
         <p class="field-hint annonce-help-note">L’ensemble de ces actions n&eacute;cessite une session administrateur active (voir l&rsquo;&eacute;tape 2).</p>
       </section>
 
+
       <section class="panel dedicated-page-panel drawer" id="edit-help-panel" aria-label="Mode d’emploi : modifier son annonce">
         <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Mode d’emploi</span><h2 class="member-page-title">Modifier son annonce</h2><p class="member-page-sub">Corrigez ou compl&eacute;tez une annonce que vous avez publi&eacute;e : le formulaire se remplit tout seul avec son contenu actuel, vous ne changez que ce que vous voulez.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-edit-help">&larr; Retour au site</button></div></div>
         <div class="member-page-cards annonce-help-steps">
           <article class="panel help-step"><h3>1. Ouvrir votre annonce</h3><p>Dans le fil d’actualit&eacute;, retrouvez l’annonce &agrave; corriger. Le bouton &laquo; ✏️ Modifier &raquo; appara&icirc;t sous les annonces que vous avez publi&eacute;es avec votre pseudo. Les administrateurs le voient aussi sur les annonces des autres membres.</p></article>
           <article class="panel help-step"><h3>2. Le formulaire se remplit tout seul</h3><p>Cliquez sur &laquo; ✏️ Modifier &raquo; : le m&ecirc;me formulaire que pour une nouvelle annonce s’ouvre, d&eacute;j&agrave; rempli avec le contenu actuel. Un bandeau rappelle quelle annonce est en cours de modification, le bouton devient &laquo; Enregistrer les modifications &raquo; et un bouton &laquo; Annuler &raquo; permet de tout abandonner sans rien changer.</p></article>
           <article class="panel help-step"><h3>3. Ce que vous pouvez changer</h3><p>Tout le contenu de l’annonce&nbsp;: le titre, le sujet (r&eacute;sum&eacute;), le texte, la date de publication, la date de l’&eacute;v&eacute;nement, les tags (de 1 &agrave; 5), la photo de pr&eacute;sentation, les photos suppl&eacute;mentaires (jusqu’&agrave; 6) et le fichier joint, que vous pouvez remplacer ou retirer.</p></article>
-          <article class="panel help-step"><h3>4. Ce qui reste obligatoire</h3><p>Comme &agrave; la cr&eacute;ation&nbsp;: le pseudo du membre, le sujet, de 1 &agrave; 5 tags et une photo de pr&eacute;sentation. Le site ne pourra pas enregistrer si l’un de ces &eacute;l&eacute;ments manque&nbsp;; il vous dira lesquels compl&eacute;ter.</p></article>
+          <a
+rticle class="panel help-step"><h3>4. Ce qui reste obligatoire</h3><p>Comme &agrave; la cr&eacute;ation&nbsp;: le pseudo du membre, le sujet, de 1 &agrave; 5 tags et une photo de pr&eacute;sentation. Le site ne pourra pas enregistrer si l’un de ces &eacute;l&eacute;ments manque&nbsp;; il vous dira lesquels compl&eacute;ter.</p></article>
           <article class="panel help-step"><h3>5. Enregistrer les modifications</h3><p>Cliquez sur &laquo; Enregistrer les modifications &raquo; et attendez la confirmation. La version corrig&eacute;e remplace l’ancienne et est imm&eacute;diatement visible par tous les membres. Si vous vous trompez, vous pouvez rouvrir &laquo; ✏️ Modifier &raquo; et corriger &agrave; nouveau, autant de fois que n&eacute;cessaire.</p></article>
           <article class="panel help-step"><h3>6. Bon à savoir</h3><p>Seuls vous (et les administrateurs) pouvez modifier vos annonces&nbsp;: personne d’autre ne peut toucher &agrave; votre texte. La modification fonctionne sur n’importe quel appareil, tant que vous utilisez le m&ecirc;me pseudo. En cas de doute, revenez &agrave; cette page ou demandez &agrave; un administrateur.</p></article>
         </div>
@@ -209,14 +231,17 @@
       </section>
 
       <section class="panel dedicated-page-panel drawer" id="ai-assist-panel" aria-label="Assistant IA de rédaction">
-        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Assistant IA</span><h2 class="member-page-title">Rédiger une annonce avec l’assistant</h2><p class="member-page-sub">Donnez le thème : l’assistant comprend votre consigne, rédige un article complet et varié tout seul (sans jamais recopier votre texte ni se répéter), choisit des photos réellement en rapport avec le sujet, les intègre dans l’annonce et dans un PDF illustré (bandeau, photo, mise en page soignée) qui s’ouvre directement au clic sur l’article. Rien n’est publié tout de suite : vous vérifiez le résultat (texte et PDF), vous pouvez le faire modifier par l’IA, puis vous publiez d’un clic. <strong>Ouvert à tous les membres du club</strong> : pas besoin d’être admin, votre pseudo suffit.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-ai-assist">&larr; Retour au site</button></div></div>
+        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Assistant IA</span><h2 class="member-page-title">Rédiger une annonce avec l’assistant</h2><p class="member-page-sub">Donnez le thème : l’assistant comprend votre consigne, rédige un article complet et varié tout seul (sans jamais recopier votre texte ni se répéter), choisit 
+des photos réellement en rapport avec le sujet, les intègre dans l’annonce et dans un PDF illustré (bandeau, photo, mise en page soignée) qui s’ouvre directement au clic sur l’article. Rien n’est publié tout de suite : vous vérifiez le résultat (texte et PDF), vous pouvez le faire modifier par l’IA, puis vous publiez d’un clic. <strong>Ouvert à tous les membres du club</strong> : pas besoin d’être admin, votre pseudo suffit.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-ai-assist">&larr; Retour au site</button></div></div>
         <div class="member-page-cards annonce-help-steps">
           <article class="panel help-step"><h3>1. Décrivez le contenu</h3><p>Écrivez en quelques phrases ce qui doit figurer dans l’annonce (faits, dates, détails). Pas besoin de bien rédiger&nbsp;: l’assistant s’en charge.</p><textarea id="ai-topic" rows="4" style="width:100%;margin-top:6px;" placeholder="Exemple&nbsp;: vendredi on a testé le nouveau châssis du robot, la télécommande fonctionne bien, prochain essai samedi au local."></textarea></article>
-                    <article class="panel help-step"><h3>2. (Optionnel) Clé Gemini — IA bien plus intelligente</h3><p>Sans clé, la rédaction est faite par le moteur intégré du site (rapide, mais plus simple). Avec une clé Gemini <strong>gratuite</strong>, c’est une vraie IA qui rédige : textes plus riches, plus naturels, mieux structurés.</p><p style="margin-top:6px;"><strong>Le plus simple : Gemini (Google)</strong> — gratuit, sans vérification de téléphone : ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>, connectez-vous avec un compte Google, cliquez <strong>Get API key</strong> puis <strong>Create API key</strong>, copiez la clé et collez-la ci-dessous. La clé reste stockée sur cet appareil.</p><input type="password" id="ai-api-key" autocomplete="off" style="width:100%;margin-top:6px;" placeholder="Clé API Gemini (optionnel)" /><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;"><button type="button" class="btn btn-sm" id="btn-ai-key-test">Tester la clé</button><button type="button" class="btn btn-sm" id="btn-ai-key-clear">&#10005; Effacer</button></div><p class="field-hint" id="ai-key-status" role="status" aria-live="polite" style="margin:8px 0 0;font-size:0.84rem;line-height:1.5;"></p></article>
+                    <article class="panel help-step"><h3>2. (Optionnel) Clé Gemini — IA bien plus intelligente</h3><p>Sans clé, la rédaction est faite par le moteur intégré du site (rapide, mais plus simple). Avec une clé Gemini <strong>gratuite</strong>, c’est une vraie IA qui rédige : textes plus riches, plus naturels, mieux structurés.</p><p style="margin-top:6px;"><strong>Le plus simple : Gemini (Google)</strong> — gratuit, sans vérification de téléphone : ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>, connectez-vous avec un compte Google, cliquez <strong>Get API key</strong> puis <strong>Create API key</strong>, copiez la clé et collez-la ci-dessous. La clé reste stockée sur cet appareil.</p><input type="password" id="ai-api-key" autocomplete="off" style="width:100%;margin-top:6px;" placeholder="Clé
+ API Gemini (optionnel)" /><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;"><button type="button" class="btn btn-sm" id="btn-ai-key-test">Tester la clé</button><button type="button" class="btn btn-sm" id="btn-ai-key-clear">&#10005; Effacer</button></div><p class="field-hint" id="ai-key-status" role="status" aria-live="polite" style="margin:8px 0 0;font-size:0.84rem;line-height:1.5;"></p></article>
           <article class="panel help-step"><h3>3. Générer l’article</h3><p>Un clic suffit&nbsp;: l’annonce est rédigée, illustrée et mise en page en PDF. Elle n’est pas encore publiée&nbsp;: l’aperçu s’affiche à l’étape 4.</p><button type="button" class="btn btn-grad btn-cta" id="btn-ai-generate" style="margin-top:6px;">✨ Rédiger et publier l’annonce</button><p class="field-hint" id="ai-status" role="status" aria-live="polite" style="margin-top:6px;font-size:0.84rem;line-height:1.5;"></p></article>
         </div>
         <article class="panel help-step" id="ai-review" hidden><h3>4. Vérifiez avant de publier</h3><div id="ai-review-box" style="margin-top:6px;"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button type="button" class="btn btn-grad btn-cta" id="btn-ai-publish-now">✅ Publier maintenant</button><button type="button" class="btn" id="btn-ai-view-pdf">📄 Voir le PDF</button><button type="button" class="btn" id="btn-ai-toggle-edit">✏️ Demander une modification</button></div><div id="ai-edit-area" hidden style="margin-top:8px;"><textarea id="ai-edit-instruction" rows="2" style="width:100%;" placeholder="Exemple : plus court, plus détaillé, enléve le paragraphe sur le LiDAR, remplace robot par drone, ajoute une phrase sur la prochaine séance…"></textarea><button type="button" class="btn btn-sm btn-grad" id="btn-ai-apply-edit" style="margin-top:6px;">Appliquer la modification</button><p class="field-hint" id="ai-edit-status" role="status" aria-live="polite" style="margin-top:6px;"></p></div></article>
-        <p class="field-hint annonce-help-note">L’annonce publiée reste modifiable ou supprimable à tout moment, comme les autres. La rédaction est réalisée par le moteur intégré du site : aucune clé API n’est nécessaire.</p>
+        <
+p class="field-hint annonce-help-note">L’annonce publiée reste modifiable ou supprimable à tout moment, comme les autres. La rédaction est réalisée par le moteur intégré du site : aucune clé API n’est nécessaire.</p>
       </section>
 
 
@@ -247,7 +272,8 @@
         </div>
         <div class="settings-grid">
           <section class="settings-card" aria-labelledby="settings-reading-title">
-            <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">Aa</span><div><h3 id="settings-reading-title">Lecture</h3><p>Choisis le confort de texte qui te convient.</p></div></div>
+            <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true"
+>Aa</span><div><h3 id="settings-reading-title">Lecture</h3><p>Choisis le confort de texte qui te convient.</p></div></div>
             <label class="settings-toggle" for="opt-spell"><span><strong>Correction automatique</strong><small>Corrige l&rsquo;orthographe dans les annonces.</small></span><input type="checkbox" id="opt-spell" checked><span class="settings-switch" aria-hidden="true"></span></label>
             <div class="settings-field"><label for="opt-font">Taille du texte</label><select id="opt-font"><option value="0.95">Petite</option><option value="1" selected>Normale</option><option value="1.1">Grande</option></select></div>
           </section>
@@ -262,7 +288,8 @@
               </div>
             </div>
           </section>
-          <section class="settings-card" aria-labelledby="settings-app-title">
+          <section class="settings-card" aria-labelledby="setting
+s-app-title">
             <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">&#129302;</span><div><h3 id="settings-app-title">Application</h3><p>Installe le site comme une vraie appli (ic&ocirc;ne robot sur le bureau).</p></div></div>
             <button type="button" class="theme-choice" id="btn-install-app"><span class="settings-icon" aria-hidden="true">&#11014;</span><span>Installer l'application</span></button>
             <p class="field-hint" id="install-hint">Chrome ou Edge : cr&eacute;e un vrai raccourci sur le bureau. T&eacute;l&eacute;phone : ajoute le site &agrave; l'&eacute;cran d'accueil.</p>
@@ -278,7 +305,8 @@
           </section>
           <section class="settings-card" aria-labelledby="settings-effects-title">
             <div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">&#10022;</span><div><h3 id="settings-effects-title">Effets</h3><p>All&egrave;ge les animations ou r&egrave;gle leur intensit&eacute;.</p></div></div>
-            <label class="settings-toggle" for="opt-stars"><span><strong>&Eacute;toiles en arri&egrave;re-plan</strong><small>D&eacute;sactive-les pour r&eacute;duire les effets visuels.</small></span><input type="checkbox" id="opt-stars" checked><span class="settings-switch" aria-hidden="true"></span></label>
+            <label class="settings-toggle" for="opt
+-stars"><span><strong>&Eacute;toiles en arri&egrave;re-plan</strong><small>D&eacute;sactive-les pour r&eacute;duire les effets visuels.</small></span><input type="checkbox" id="opt-stars" checked><span class="settings-switch" aria-hidden="true"></span></label>
             <div class="settings-field settings-range-field"><label for="opt-glow">Lueur néon <output id="glow-val" for="opt-glow">100%</output></label><input type="range" id="opt-glow" min="25" max="150" value="100"></div>
           </section>
         </div>
@@ -311,7 +339,8 @@
             </div>
             <label for="a-event-date" style="margin-top: 8px;">Date de l&rsquo;&eacute;v&eacute;nement (facultatif)</label>
             <input id="a-event-date" type="date" />
-            <span class="field-hint">Si l&rsquo;annonce concerne une comp&eacute;tition ou une r&eacute;union, mets sa date ici : un compte &agrave; rebours s&rsquo;affichera sur la carte.</span>
+            <span class="field-hint">Si l&rsqu
+o;annonce concerne une comp&eacute;tition ou une r&eacute;union, mets sa date ici : un compte &agrave; rebours s&rsquo;affichera sur la carte.</span>
           </div>
 
           <div class="composer-step">
@@ -323,171 +352,6 @@
               <div>
                 <label for="a-titre">Titre de l'annonce</label>
                 <input id="a-titre" type="text" placeholder="Ex. Réunion de préparation robot" />
-                <div class="field-foot">
-                  <span>Titre principal affiché en gras</span>
-                  <span id="cnt-titre">0 car.</span>
-                </div>
-              </div>
-              <div>
-                <label for="a-sujet">Sujet en bref *</label>
-                <input id="a-sujet" type="text" placeholder="Ex. Notre équipe prépare un nouveau robot pour la compétition !" />
-                <div class="field-foot">
-                  <span>Une phrase de présentation visible avant le clic</span>
-                  <span id="cnt-sujet">0 car.</span>
-                </div>
-              </div>
-            </div>
-            <div style="margin-top: 10px;">
-              <label for="a-texte">Texte de l'annonce (facultatif)</label>
-              <textarea id="a-texte" rows="4" placeholder="Raconte les détails : ce que vous avez fait, les mesures, les résultats…"></textarea>
-              <div class="field-foot">
-                <span>Affiché en entier sur la carte de l'annonce</span>
-                <span id="cnt-texte">0 car.</span>
-              </div>
-            </div>
-          </div>
+                <div class="fie
 
-          <div class="composer-step">
-            <div class="step-header"><span class="step-label"><span class="step-num">3</span>Photo d’introduction</span><span class="field-hint">Choisis la photo qui présentera ton annonce</span></div>
-            <label for="a-cover">Photo de présentation *</label><input id="a-cover" type="file" accept="image/*" />
-            <div class="file-meta-row"><span class="file-meta-name" id="a-cover-label">Aucune photo sélectionnée</span><button type="button" class="link-clear" id="btn-clear-cover" hidden>Retirer</button></div>
-            <span class="field-hint">Photo jusqu’à 3 Mo — compressée automatiquement.</span>
-            <label for="a-gallery" style="margin-top: 8px;">Photos supplémentaires (facultatif — 6 maximum)</label><input id="a-gallery" type="file" accept="image/*" multiple />
-            <div class="file-meta-row"><span class="file-meta-name" id="a-gallery-label">Aucune photo ajoutée</span><button type="button" class="link-clear" id="btn-clear-gallery" hidden>Retirer</button></div>
-            <span class="field-hint">Jusqu’à 6 photos — compressées automatiquement.</span>
-          </div>
-
-          <div class="composer-step">
-            <div class="tag-picker-top">
-              <span class="step-label"><span class="step-num">4</span>Tags de classement</span>
-              <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
-            </div>
-            <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
-            <div class="tag-add-row">
-              <input id="a-new-tag" type="text" aria-label="Nouveau tag" placeholder="Nouveau tag (ex. robot, tests, blog) — Entrée pour ajouter" />
-              <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
-              <button type="button" class="btn btn-sm" id="btn-pool-delete-mode" aria-pressed="false" title="Supprimer un tag de la liste">🗑 Supprimer un tag</button>
-            </div>
-            <p class="field-hint" id="a-tag-delete-status" hidden style="margin: 6px 0 0;"></p>
-          </div>
-
-          <div class="composer-step">
-            <div class="step-header">
-              <span class="step-label"><span class="step-num">5</span>Fichier à joindre</span>
-              <span class="field-hint">Facultatif : ajoute un document à télécharger avec l’annonce</span>
-            </div>
-            <div>
-              <label for="a-attachment">Fichier joint (facultatif : PDF, document, archive…)</label>
-              <input id="a-attachment" type="file" />
-              <div class="file-meta-row">
-                <span class="file-meta-name" id="a-attachment-label">Aucun fichier sélectionné</span>
-                <button type="button" class="link-clear" id="btn-clear-attachment" hidden>Retirer</button>
-              </div>
-              <span class="field-hint">Tous les formats sont acceptés, jusqu’à 1,5 Mo.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="composer-actions">
-          <div class="composer-actions-left">
-            <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-bottom">✕ Fermer l'annonce</button>
-            <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
-          </div>
-          <div class="composer-actions-right">
-            <button type="button" class="btn btn-sm" id="btn-cancel-edit" hidden>Annuler la modification</button>
-            <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
-          </div>
-        </div>
-
-        <div class="create-feedback" id="a-feedback"></div>
-
-        <div class="preview-wrap">
-          <p class="preview-label">Aperçu en direct</p>
-          <div id="a-preview"></div>
-        </div>
-      </section>
-
-      <section class="panel" id="filter-panel" aria-label="Filtres">
-        <div class="filter-top-grid">
-          <div>
-            <label for="btn-dd-members">Membres (menu déroulant)</label>
-            <div class="dd-wrap" id="dd-members">
-              <button type="button" class="dd-trigger" id="btn-dd-members" aria-expanded="false" aria-controls="dd-members-menu">
-                <span class="dd-trigger-label" id="dd-members-label">Tous les membres</span>
-                <span class="dd-arrow" aria-hidden="true">▼</span>
-              </button>
-              <div class="dd-menu" id="dd-members-menu" role="menu">
-                <div class="dd-toolbar">
-                  <button type="button" class="dd-action-btn" id="btn-members-all">Tout cocher</button>
-                  <button type="button" class="dd-action-btn" id="btn-members-clear">Effacer</button>
-                </div>
-                <div class="dd-list" id="f-members"></div>
-              </div>
-            </div>
-          </div>
-          <div>
-            <label for="f-mode">Filtre tags</label>
-            <select id="f-mode">
-              <option value="any">Au moins un tag</option>
-              <option value="all">Tous les tags sélectionnés</option>
-            </select>
-          </div>
-          <div class="search-field">
-            <label for="f-search">Rechercher</label>
-            <div class="search-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-              </svg>
-              <input id="f-search" type="search" placeholder="Un mot, un titre, un membre…" autocomplete="off" />
-              <button type="button" class="search-clear" id="btn-search-clear" aria-label="Effacer la recherche" hidden>✕</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="tags-header">
-          <label style="margin: 0;">Vos tags</label>
-          <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné(s)</span>
-        </div>
-        <div class="tags-bar" id="f-tags"></div>
-
-        <div class="foot-bar">
-          <div class="foot-actions">
-            <button type="button" class="btn" id="btn-reset">Réinitialiser les filtres</button>
-            <button type="button" class="btn btn-danger-sm" id="btn-tag-delete-mode" aria-pressed="false">Supprimer des tags</button>
-            <button type="button" class="btn btn-danger-sm" id="btn-tag-delete-confirm" hidden>Supprimer les tags sélectionnés</button>
-            <span id="tag-delete-status" class="field-hint" role="status" aria-live="polite"></span>
-          </div>
-          <span id="count"></span>
-        </div>
-      </section>
-
-      <main class="feed" id="feed"></main>
-    </div>
-  </div>
-
-  <script>
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
-      });
-    }
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app-shared.js?v=20261216-3"></script>
-<script src="app-boot.js?v=20261214-55"></script>
-<script src="app-core.js?v=20261214-57"></script>
-<script src="app-admin.js?v=20261216-1"></script>
-<script src="app-cards.js?v=20261214-55"></script>
-<script src="app-sidebar.js?v=20261214-56"></script>
-<script src="app-feed.js?v=20261216-1"></script>
-<script src="app-gemini.js?v=20261214-57"></script>
-<script src="app-ai.js?v=20261214-56"></script>
-<script src="app-ui.js?v=20261216-1"></script>
-  <div id="photo-lightbox" hidden>
-    <button type="button" class="lightbox-close" id="btn-lightbox-close" aria-label="Fermer la photo">&times;</button>
-    <img id="lightbox-img" alt="Photo agrandie de l'annonce" />
-  </div>
-  <button type="button" id="btn-back-top" hidden aria-label="Retour en haut de la page" title="Retour en haut">&uarr;</button>
-</body>
-</html>
+... [Content truncated]
