@@ -1,0 +1,61 @@
+    :root {
+      --bg-base: #1c140c;
+      --violet-glow: 1;
+      --font-scale: 1;
+      --card: rgba(48, 34, 22, 0.94);
+      --card-elev: rgba(58, 42, 28, 0.96);
+      --card-hover: rgba(68, 50, 32, 0.96);
+      --border: rgba(212, 175, 55, 0.32);
+      --border-strong: rgba(232, 196, 96, 0.55);
+      --text: #fdf6e3;
+      --muted: #e8d5b5;
+      --dim: #c4a574;
+      --accent: #c9a227;
+      --accent-bright: #ffe9a8;
+      --accent-soft: rgba(201, 162, 39, 0.18);
+      --ok: #6bbf7a;
+      --err: #d4736b;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      font-size: calc(16px * var(--font-scale));
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text);
+      line-height: 1.5;
+      letter-spacing: -0.006em;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge, .dd-trigger, .dd-action-btn, .acc-toggle {
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+
+    /* Arrière-plan médiéval */
+    .bg-nebula {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.9;
+      background:
+        radial-gradient(ellipse 60% 48% at 15% 12%, rgba(232, 196, 96, calc(0.22 * var(--violet-glow))), transparent 70%),
+        radial-gradient(ellipse 50% 42% at 88% 22%, rgba(120, 160, 200, calc(0.16 * var(--violet-glow))), transparent 72%),
+        radial-gradient(ellipse 70% 50% at 50% 100%, rgba(90, 60, 30, calc(0.28 * var(--violet-glow))), transparent 78%),
+        linear-gradient(165deg, #2a1c10 0%, #1c140c 45%, #120e08 100%);
+    }
