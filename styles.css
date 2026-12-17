@@ -2,7 +2,7 @@
 @import url("https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@3410f7b37d46bc653d43723d0dc64d07573f54e4/styles.css");
 
 /* =========================================================
-   THÈME MÉDIÉVAL ENFANTIN — overrides complets (fix final)
+   THÈME MÉDIÉVAL ENFANTIN + fond animé
    ========================================================= */
 
 :root {
@@ -30,23 +30,91 @@ body {
   color: #fdf6e3 !important;
 }
 
+/* ----- Fond médiéval animé ----- */
+@keyframes torch-glow {
+  0%, 100% {
+    opacity: 0.85;
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.15);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes drift-gold {
+  0% { background-position: 0% 40%, 100% 20%, 50% 100%, 0 0; }
+  50% { background-position: 20% 30%, 80% 40%, 45% 90%, 0 0; }
+  100% { background-position: 0% 40%, 100% 20%, 50% 100%, 0 0; }
+}
+
+@keyframes sparkle-float {
+  0% { opacity: 0.2; transform: translateY(0) scale(1); }
+  40% { opacity: 0.7; transform: translateY(-12px) scale(1.05); }
+  100% { opacity: 0.2; transform: translateY(-28px) scale(0.9); }
+}
+
+@keyframes mist-drift {
+  0% { transform: translateX(-2%) translateY(0); opacity: 0.5; }
+  50% { transform: translateX(2%) translateY(-1%); opacity: 0.85; }
+  100% { transform: translateX(-2%) translateY(0); opacity: 0.5; }
+}
+
 .bg-nebula {
   opacity: 0.95 !important;
-  background:
-    radial-gradient(ellipse 65% 50% at 18% 10%, rgba(232, 196, 96, 0.25), transparent 68%),
+  background-size: 120% 120%, 120% 120%, 140% 140%, 100% 100% !important;
+  background-image:
+    radial-gradient(ellipse 65% 50% at 18% 10%, rgba(232, 196, 96, 0.28), transparent 68%),
     radial-gradient(ellipse 50% 40% at 85% 25%, rgba(130, 160, 190, 0.12), transparent 70%),
-    radial-gradient(ellipse 70% 55% at 50% 100%, rgba(80, 50, 25, 0.35), transparent 75%),
+    radial-gradient(ellipse 70% 55% at 50% 100%, rgba(80, 50, 25, 0.38), transparent 75%),
     linear-gradient(168deg, #2c1e12 0%, #1a120a 48%, #100c08 100%) !important;
+  animation: drift-gold 22s ease-in-out infinite, torch-glow 7s ease-in-out infinite !important;
 }
 
 .bg-nebula::before {
+  content: "" !important;
   background:
-    radial-gradient(ellipse 34% 30% at 24% 38%, rgba(232, 196, 96, 0.3), transparent 76%),
-    radial-gradient(ellipse 32% 28% at 78% 32%, rgba(150, 120, 70, 0.22), transparent 76%),
-    radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 55, 28, 0.22), transparent 78%) !important;
+    radial-gradient(ellipse 34% 30% at 24% 38%, rgba(232, 196, 96, 0.32), transparent 76%),
+    radial-gradient(ellipse 32% 28% at 78% 32%, rgba(150, 120, 70, 0.24), transparent 76%),
+    radial-gradient(ellipse 38% 30% at 58% 84%, rgba(90, 55, 28, 0.24), transparent 78%) !important;
+  animation: mist-drift 16s ease-in-out infinite !important;
 }
 
-.bg-grid { opacity: 0.04 !important; }
+/* Particules / étincelles dorées (torches) */
+.bg-nebula::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  background-image:
+    radial-gradient(circle 2px at 12% 22%, rgba(255, 233, 168, 0.85), transparent 60%),
+    radial-gradient(circle 1.5px at 28% 58%, rgba(232, 196, 96, 0.7), transparent 60%),
+    radial-gradient(circle 2px at 45% 18%, rgba(255, 233, 168, 0.55), transparent 60%),
+    radial-gradient(circle 1.5px at 62% 72%, rgba(232, 196, 96, 0.65), transparent 60%),
+    radial-gradient(circle 2px at 78% 35%, rgba(255, 233, 168, 0.75), transparent 60%),
+    radial-gradient(circle 1.5px at 88% 68%, rgba(232, 196, 96, 0.55), transparent 60%),
+    radial-gradient(circle 2px at 35% 82%, rgba(255, 233, 168, 0.5), transparent 60%),
+    radial-gradient(circle 1.5px at 55% 42%, rgba(232, 196, 96, 0.6), transparent 60%);
+  animation: sparkle-float 9s ease-in-out infinite alternate !important;
+}
+
+.bg-grid {
+  opacity: 0.035 !important;
+  animation: mist-drift 28s ease-in-out infinite reverse !important;
+}
+
+/* Respecte les préférences d'accessibilité */
+@media (prefers-reduced-motion: reduce) {
+  .bg-nebula,
+  .bg-nebula::before,
+  .bg-nebula::after,
+  .bg-grid {
+    animation: none !important;
+  }
+}
 
 /* ----- Sidebar ----- */
 .sidebar {
@@ -77,7 +145,6 @@ body {
   color: #1a120a !important;
 }
 
-/* Badge « C » violet → or */
 .side-top-pill:before,
 .side-top-pill::before {
   background: linear-gradient(145deg, #c9a227, #8b6914) !important;
@@ -209,7 +276,6 @@ body {
 }
 .btn-sm { border-color: rgba(212, 175, 55, 0.4) !important; color: #fdf6e3 !important; }
 
-/* Boutons violet résiduels (Ouvrir, etc.) */
 .btn-open, a.btn-open, button.btn-open,
 .feed-card a.btn, .actu-card a.btn {
   background: rgba(201, 162, 39, 0.22) !important;
@@ -267,7 +333,6 @@ input:focus, select:focus, textarea:focus {
   color: #1a120a !important;
 }
 
-/* Sujet boxes qui restaient violacées */
 .feed-card .sujet, .actu-card .sujet, .post-sujet, .field-sujet {
   background: rgba(90, 60, 30, 0.55) !important;
   border-color: rgba(212, 175, 55, 0.3) !important;
