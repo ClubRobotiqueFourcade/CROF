@@ -11,11 +11,32 @@
       var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
       var res = await fetch(url);
       var html = await res.text();
-      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-medieval1");
+      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-medieval2");
       html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
       document.open();
       document.write(html);
       document.close();
+
+      // Bouton « À propos du club » (visiteur + admin)
+      function addAboutBtn() {
+        if (document.getElementById('btn-about-club')) return;
+        var strip = document.querySelector('.action-strip .action-buttons') || document.querySelector('.action-strip');
+        var btn = document.createElement('a');
+        btn.id = 'btn-about-club';
+        btn.href = 'apropos/';
+        btn.className = 'btn';
+        btn.textContent = '🏰 À propos du club';
+        btn.style.cssText = 'text-decoration:none;display:inline-flex;align-items:center;';
+        if (strip && strip.classList.contains('action-buttons')) {
+          strip.appendChild(btn);
+        } else {
+          // Mode visiteur : bouton flottant
+          btn.style.cssText += 'position:fixed;bottom:18px;right:18px;z-index:9999;padding:12px 18px;border-radius:999px;background:linear-gradient(135deg,#8b6914,#c9a227);color:#1a120a;font-weight:800;border:1px solid rgba(232,196,96,0.5);box-shadow:0 8px 24px -10px rgba(0,0,0,0.5);';
+          document.body.appendChild(btn);
+        }
+      }
+      setTimeout(addAboutBtn, 400);
+      setTimeout(addAboutBtn, 1200);
     } catch (e) {
       document.body.innerHTML = "<p style=\"font-family:system-ui;color:#fdf6e3;background:#1a120a;padding:2rem\">Impossible de charger le site. Recharge la page (Ctrl+Maj+R).</p><pre>" + e + "</pre>";
     }
