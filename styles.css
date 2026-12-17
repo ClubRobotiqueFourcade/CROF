@@ -126,9 +126,7 @@ body {
 /* Header */
 .action-strip {
   position: relative !important;
-  background:
-    url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=2") right 16px top 12px / 140px auto no-repeat,
-    linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
+  background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
   border-color: rgba(212, 175, 55, 0.4) !important;
   box-shadow: 0 12px 36px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 233, 168, 0.08) !important;
   overflow: visible !important;
@@ -136,22 +134,23 @@ body {
 
 .brand-lockup {
   position: relative !important;
-  padding-right: 150px !important;
+  padding-right: 200px !important;
 }
 
+/* Un seul grand château bien visible */
 .brand-lockup::after {
   content: "" !important;
   position: absolute !important;
-  right: 0 !important;
+  right: 4px !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
-  width: 140px !important;
-  height: 64px !important;
-  background: url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=2") center / contain no-repeat !important;
-  opacity: 0.95 !important;
+  width: 190px !important;
+  height: 90px !important;
+  background: url("https://clubrobotiquefourcade.github.io/CROF/assets/chateau-banner.svg?v=3") center / contain no-repeat !important;
+  opacity: 1 !important;
   pointer-events: none !important;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4)) !important;
-  z-index: 5 !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)) brightness(1.15) !important;
+  z-index: 20 !important;
 }
 
 .brand-tag, .brand-lockup .brand-tag {
