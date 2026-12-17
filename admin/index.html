@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CROF — À propos du blog</title>
   <meta name="description" content="Club Robotique Fourcade : projets, tutoriels, compétitions et vie du club." />
-  <meta name="theme-color" content="#0a0208" />
+  <meta name="theme-color" content="#1c140c" />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="shortcut icon" href="../favicon.ico" sizes="any" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,12 +13,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --text: #f8fafc;
-      --muted: #e8b8d4;
-      --soft: rgba(255, 201, 226, 0.72);
-      --cyan: #22d3ee;
-      --pink: #ff2e88;
-      --gold: #ffb35c;
+      --text: #fdf6e3;
+      --muted: #e8d5b5;
+      --soft: rgba(232, 213, 181, 0.8);
+      --gold: #c9a227;
+      --gold-bright: #e8c468;
+      --parchment: rgba(58, 42, 28, 0.94);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,10 +26,10 @@
       font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 46, 136, 0.35), transparent 55%),
-        radial-gradient(circle at 85% 70%, rgba(34, 211, 238, 0.1), transparent 40%),
-        radial-gradient(circle at 10% 90%, rgba(255, 179, 92, 0.08), transparent 35%),
-        linear-gradient(165deg, #1a0a16 0%, #0d040c 45%, #080208 100%);
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 196, 96, 0.28), transparent 55%),
+        radial-gradient(circle at 85% 70%, rgba(120, 160, 200, 0.1), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(90, 60, 30, 0.2), transparent 35%),
+        linear-gradient(165deg, #2a1c10 0%, #1c140c 45%, #120e08 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -41,8 +41,6 @@
       flex-direction: column;
       gap: 22px;
     }
-
-    /* Hero */
     header {
       text-align: center;
       padding: 28px 16px 12px;
@@ -54,15 +52,15 @@
       margin-bottom: 22px;
       padding: 6px 14px 6px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 201, 226, 0.28);
-      background: rgba(255, 46, 136, 0.1);
+      border: 1px solid rgba(232, 196, 96, 0.35);
+      background: rgba(201, 162, 39, 0.12);
     }
     .brand-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 14px var(--cyan);
+      background: var(--gold-bright);
+      box-shadow: 0 0 14px var(--gold);
     }
     .brand-name {
       font-family: "Space Grotesk", sans-serif;
@@ -77,7 +75,7 @@
       font-size: clamp(2rem, 5.5vw, 2.85rem);
       font-weight: 700;
       line-height: 1.15;
-      background: linear-gradient(120deg, #ffb4e0 10%, #ffb35c 45%, #7ef0ff 90%);
+      background: linear-gradient(120deg, #ffe9a8 10%, #e8c468 45%, #c9a227 90%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -91,16 +89,14 @@
       margin: 0 auto;
       font-weight: 500;
     }
-
-    /* Cards */
     .card {
-      background: linear-gradient(160deg, rgba(48, 14, 36, 0.92), rgba(28, 8, 22, 0.96));
-      border: 1px solid rgba(255, 201, 226, 0.28);
+      background: linear-gradient(160deg, rgba(68, 50, 32, 0.94), rgba(42, 28, 18, 0.97));
+      border: 1px solid rgba(212, 175, 55, 0.32);
       border-radius: 22px;
       padding: 26px 28px;
       box-shadow:
         0 20px 50px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        inset 0 1px 0 rgba(255, 233, 168, 0.06);
     }
     .card-label {
       display: inline-block;
@@ -108,7 +104,7 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--cyan);
+      color: var(--gold-bright);
       margin-bottom: 10px;
     }
     .card h2 {
@@ -126,11 +122,9 @@
     }
     .card p:last-child { margin-bottom: 0; }
     .card p strong {
-      color: #fff;
+      color: #ffe9a8;
       font-weight: 600;
     }
-
-    /* Feature grid */
     .features {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -138,15 +132,15 @@
       margin-top: 6px;
     }
     .feature {
-      background: rgba(255, 46, 136, 0.08);
-      border: 1px solid rgba(255, 201, 226, 0.18);
+      background: rgba(201, 162, 39, 0.1);
+      border: 1px solid rgba(232, 196, 96, 0.22);
       border-radius: 16px;
       padding: 16px 16px 18px;
       transition: border-color 0.2s, background 0.2s;
     }
     .feature:hover {
-      border-color: rgba(255, 201, 226, 0.4);
-      background: rgba(255, 46, 136, 0.14);
+      border-color: rgba(232, 196, 96, 0.5);
+      background: rgba(201, 162, 39, 0.18);
     }
     .feature-icon {
       font-size: 1.35rem;
@@ -165,8 +159,6 @@
       color: var(--soft);
       margin: 0;
     }
-
-    /* Tags */
     .tags {
       display: flex;
       flex-wrap: wrap;
@@ -178,12 +170,10 @@
       font-weight: 600;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 201, 226, 0.32);
-      background: rgba(255, 46, 136, 0.12);
-      color: #ffc9e2;
+      border: 1px solid rgba(232, 196, 96, 0.35);
+      background: rgba(201, 162, 39, 0.14);
+      color: #ffe9a8;
     }
-
-    /* CTA */
     .cta-zone {
       text-align: center;
       padding: 18px 0 6px;
@@ -202,30 +192,28 @@
       padding: 0 32px;
       border: none;
       border-radius: 14px;
-      background: linear-gradient(135deg, #b81a66 0%, #ff6eb4 45%, #ffb35c 100%);
-      color: #fff;
+      background: linear-gradient(135deg, #8b6914 0%, #c9a227 45%, #e8c468 100%);
+      color: #1c140c;
       font-family: "Plus Jakarta Sans", sans-serif;
       font-size: 1.08rem;
       font-weight: 800;
       text-decoration: none;
       cursor: pointer;
-      box-shadow: 0 10px 32px rgba(255, 46, 136, 0.4);
+      box-shadow: 0 10px 32px rgba(201, 162, 39, 0.35);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-blog:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 40px rgba(255, 46, 136, 0.5);
+      box-shadow: 0 14px 40px rgba(201, 162, 39, 0.45);
     }
     .btn-blog:active { transform: translateY(0); }
-
     footer {
       text-align: center;
-      color: rgba(255, 201, 226, 0.45);
+      color: rgba(232, 213, 181, 0.45);
       font-size: 0.85rem;
       margin-top: 4px;
       letter-spacing: 0.02em;
     }
-
     @media (max-width: 520px) {
       .card { padding: 22px 18px; }
       .features { grid-template-columns: 1fr; }
