@@ -1,16 +1,238 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CROF — Administration</title>
-  <script>
-    // /CROF/admin redirige vers la page principale en mode admin
-    location.replace('../#admin');
-  </script>
-  <meta http-equiv="refresh" content="0;url=../#admin" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CROF — À propos du blog</title>
+  <meta name="description" content="Club Robotique Fourcade : projets, tutoriels, compétitions et vie du club." />
+  <meta name="theme-color" content="#0a0208" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="shortcut icon" href="../favicon.ico" sizes="any" />
+  <style>
+    :root {
+      --bg: #0a0208;
+      --card: rgba(36, 10, 26, 0.94);
+      --border: rgba(255, 201, 226, 0.35);
+      --text: #f8fafc;
+      --muted: #ffc9e2;
+      --accent: #ff2e88;
+      --pink: #ffb35c;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 46, 136, 0.28), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(34, 211, 238, 0.12), transparent 35%),
+        linear-gradient(160deg, #160814 0%, #0d040c 50%, #0a0208 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 48px;
+    }
+    .wrap {
+      width: min(720px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    header {
+      text-align: center;
+      padding-top: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .brand-name {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #ff9de0, #ffb35c, #67e8f9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.55;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: #fff;
+    }
+    .card p {
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+    .card p:last-child { margin-bottom: 0; }
+    ul {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    li::before {
+      content: "▸";
+      color: var(--cyan);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 201, 226, 0.4);
+      background: rgba(255, 46, 136, 0.12);
+      color: #ffc9e2;
+    }
+    .cta-zone {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .btn-blog {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 0 28px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #b81a66, #ff9de0, #ffb35c);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(255, 46, 136, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-blog:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 36px rgba(255, 46, 136, 0.45);
+    }
+    .btn-blog:active { transform: translateY(0); }
+    footer {
+      text-align: center;
+      color: rgba(255, 201, 226, 0.55);
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+  </style>
 </head>
 <body>
-  <p>Ouverture de l’administration CROF… <a href="../#admin">Cliquez ici</a> si rien ne se passe.</p>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">CROF</span>
+      </div>
+      <h1>À propos du blog</h1>
+      <p class="lead">Le site du Club Robotique Fourcade — annonces, projets, tutoriels et vie du club.</p>
+    </header>
+
+    <section class="card">
+      <h2>Qui sommes-nous ?</h2>
+      <p>
+        CROF (Club Robotique Fourcade) rassemble des passionnés de robotique,
+        d’électronique et de code embarqué. On conçoit, on teste, on partage.
+      </p>
+      <p>
+        Ce blog sert de carnet de bord du club : chaque membre peut publier ses
+        annonces, ses essais, ses solutions et ses documents pour que tout le monde
+        avance plus vite.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Ce qu’on fait</h2>
+      <ul>
+        <li>Projets de robots (châssis, pilotage, télécommande, moteurs…)</li>
+        <li>Code embarqué : Arduino, STM32, RP2040, ESP…</li>
+        <li>Tutoriels et solutions aux problèmes du quotidien (broches, libs, schémas)</li>
+        <li>Préparation et retours de compétitions (Eurobot Junior, etc.)</li>
+        <li>Partage de PDF, photos et notes de conception</li>
+        <li>Vie du club : annonces, membres, historique des publications</li>
+      </ul>
+      <div class="tags">
+        <span class="tag">#robotique</span>
+        <span class="tag">#arduino</span>
+        <span class="tag">#stm32</span>
+        <span class="tag">#rp2040</span>
+        <span class="tag">#moteur</span>
+        <span class="tag">#junior</span>
+        <span class="tag">#conception</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Comment ça marche ?</h2>
+      <p>
+        Le fil d’actualités affiche les annonces du club. Tu peux filtrer par membre
+        ou par tags, ouvrir une annonce pour tout lire, liker et partager.
+      </p>
+      <p>
+        Les membres se connectent avec un pseudo et un mot de passe pour publier.
+        Les administrateurs gèrent les comptes, modèrent les annonces et aident le club
+        à rester organisé.
+      </p>
+    </section>
+
+    <div class="cta-zone">
+      <a class="btn-blog" href="../">← Retour au blog</a>
+    </div>
+
+    <footer>
+      Club Robotique Fourcade · CROF
+    </footer>
+  </div>
 </body>
 </html>
