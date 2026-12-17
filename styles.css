@@ -24,7 +24,6 @@
   --radius-sm: 12px !important;
 }
 
-/* Fond */
 body {
   background-color: #1a120a !important;
   color: #fdf6e3 !important;
@@ -50,7 +49,6 @@ body {
   opacity: 0.04 !important;
 }
 
-/* Sidebar */
 .sidebar {
   background: rgba(48, 34, 22, 0.96) !important;
   border-color: rgba(212, 175, 55, 0.35) !important;
@@ -60,18 +58,18 @@ body {
   min-height: calc(100vh - 40px) !important;
 }
 
-/* Petit robot médiéval en bas de la sidebar */
+/* Robot chevalier médiéval à cheval — plus grand */
 .sidebar::after {
   content: "" !important;
   display: block !important;
   width: 100% !important;
-  height: 140px !important;
+  height: 190px !important;
   margin-top: auto !important;
-  padding-top: 12px !important;
-  background: url("assets/robot-medieval.svg") center bottom / 110px auto no-repeat !important;
-  opacity: 0.92 !important;
+  padding-top: 8px !important;
+  background: url("assets/robot-medieval.svg?v=knight1") center bottom / 170px auto no-repeat !important;
+  opacity: 0.95 !important;
   pointer-events: none !important;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35)) !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4)) !important;
 }
 
 .side-top-pill {
@@ -154,7 +152,6 @@ body {
   color: #fff !important;
 }
 
-/* Bannière / action strip */
 .action-strip {
   background: linear-gradient(145deg, rgba(58, 42, 28, 0.96), rgba(36, 26, 16, 0.98)) !important;
   border-color: rgba(212, 175, 55, 0.4) !important;
@@ -188,7 +185,6 @@ body {
   color: #e8c468 !important;
 }
 
-/* Boutons */
 .btn {
   border-color: rgba(212, 175, 55, 0.4) !important;
   background: rgba(58, 42, 28, 0.9) !important;
@@ -222,7 +218,6 @@ body {
   color: #fdf6e3 !important;
 }
 
-/* Panels / cards principales */
 .panel,
 .feed-card,
 .actu-card,
@@ -232,7 +227,6 @@ body {
   border-color: rgba(212, 175, 55, 0.3) !important;
 }
 
-/* Filtres / recherche */
 .dd-trigger,
 select,
 input[type="text"],
@@ -251,7 +245,6 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2) !important;
 }
 
-/* Tags */
 .tag-btn,
 .tag-pill,
 .badge-annonce,
@@ -298,7 +291,6 @@ textarea:focus {
   color: #1a120a !important;
 }
 
-/* Cartes d'annonces un peu plus « parchemin » */
 .feed-card,
 .actu-card,
 article.panel {
