@@ -11,37 +11,44 @@
       var url = "https://cdn.jsdelivr.net/gh/ClubRobotiqueFourcade/CROF@78d3ba715145409a13eac1c011fef609f2e323a3/index.html";
       var res = await fetch(url);
       var html = await res.text();
-      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-medieval3");
+      html = html.replace(/styles\.css\?v=[^"]+/g, "styles.css?v=20261217-medieval4");
       html = html.replace(/content="#0a0208"/g, 'content="#1a120a"');
 
-      // Injecter le bouton À propos dans le HTML avant écriture
-      var aboutBtn = '<a id="btn-about-club" href="apropos/" class="btn" style="text-decoration:none">🏰 À propos du club</a>';
-      if (html.indexOf('id="btn-about-club"') === -1) {
-        // Dans la barre d\'actions admin
-        html = html.replace(
-          'id="btn-edit-help"',
-          'id="btn-edit-help"'
-        );
-        html = html.replace(
-          '</div>\n      </div>\n\n      <!-- Page dédiée',
-          aboutBtn + '</div>\n      </div>\n\n      <!-- Page dédiée'
-        );
-        // Bouton fixe pour mode visiteur (toujours présent)
-        var floating = '<a id="btn-about-club-float" href="apropos/" style="position:fixed;bottom:20px;right:20px;z-index:99999;padding:12px 18px;border-radius:999px;background:linear-gradient(135deg,#8b6914,#c9a227,#e8c468);color:#1a120a;font-weight:800;font-family:system-ui,sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(232,196,96,0.55);box-shadow:0 10px 28px -10px rgba(0,0,0,0.55)">🏰 À propos du club</a>';
-        html = html.replace('</body>', floating + '</body>');
+      // Bouton fixe toujours visible (visiteur + admin)
+      var floating =
+        '<a id="btn-about-club-float" href="apropos/" ' +
+        'style="position:fixed;bottom:22px;right:22px;z-index:99999;' +
+        'padding:13px 20px;border-radius:999px;' +
+        'background:linear-gradient(135deg,#8b6914,#c9a227,#e8c468);' +
+        'color:#1a120a;font-weight:800;font-family:system-ui,sans-serif;font-size:14px;' +
+        'text-decoration:none;border:1px solid rgba(232,196,96,0.55);' +
+        'box-shadow:0 10px 28px -10px rgba(0,0,0,0.55)">' +
+        '🏰 À propos du club</a>';
+
+      // Aussi dans la barre admin si présente
+      html = html.replace(
+        'id="btn-edit-help" aria-expanded="false" aria-controls="edit-help-panel">Mode d’emploi : modifier son annonce</button>',
+        'id="btn-edit-help" aria-expanded="false" aria-controls="edit-help-panel">Mode d’emploi : modifier son annonce</button>\n' +
+        '<a href="apropos/" class="btn" style="text-decoration:none">🏰 À propos du club</a>'
+      );
+
+      if (html.indexOf('btn-about-club-float') === -1) {
+        html = html.replace('</body>', floating + '\n</body>');
       }
 
       document.open();
       document.write(html);
       document.close();
     } catch (e) {
-      document.body.innerHTML = '<p style="font-family:system-ui;color:#fdf6e3;background:#1a120a;padding:2rem">Impossible de charger le site. <a href="apropos/" style="color:#e8c468">À propos du club</a></p><pre>' + e + '</pre>';
+      location.href = 'apropos/';
     }
   })();
   </script>
 </head>
-<body>
-  <p style="font-family:system-ui;color:#fdf6e3;background:#1a120a;min-height:100vh;display:grid;place-items:center;margin:0">Chargement du blog CROF…</p>
-  <p style="position:fixed;bottom:20px;right:20px"><a href="apropos/" style="color:#e8c468;font-family:system-ui">🏰 À propos du club</a></p>
+<body style="margin:0;background:#1a120a;color:#fdf6e3;font-family:system-ui;min-height:100vh;display:grid;place-items:center">
+  <div style="text-align:center">
+    <p>Chargement du blog CROF…</p>
+    <p><a href="apropos/" style="color:#e8c468">🏰 À propos du club</a></p>
+  </div>
 </body>
 </html>
